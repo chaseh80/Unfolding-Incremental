@@ -1,8 +1,9 @@
 // Everything you see while looking at Tidewater.
-import { h, setText, setShown, setClass, confirmBox } from './dom.js';
+import { h, setText, setGlow, setShown, setClass, confirmBox } from './dom.js';
 import { Decimal, format, formatInt, formatMult } from '../core/num.js';
 import { upgradeGrid, feedRow, subTabs, pointList, resetBox, breakdown, shineStat, dial, real, speedLabel } from './parts.js';
 import { REDUCED, f0, attr, showSvg, dec, rng, makeScene, mainBar } from './scene.js';
+import { kelpBed } from './pictures.js';
 import * as tw from '../worlds/tidewater.js';
 import { paceMult } from '../worlds/links.js';
 
@@ -16,6 +17,11 @@ export function buildTidewater(game) {
   const pace = () => paceMult(game.state, 'tidewater');
   const T = () => game.state.tidewater;
 
+  /** What a storm resets, which upgrades change. */
+  const stormResets = () => (S().eclipse.up.t_kelp ? 'salt, channels, salt pans, pools and moon'
+    : S().tidewater.driftUp.holdfast ? 'salt, channels, salt pans, pools, moon and two thirds of the kelp'
+      : 'salt, channels, salt pans, pools, moon and kelp');
+
   function tryStorm() {
     const t = T();
     const d = tw.calc(S());
@@ -23,7 +29,7 @@ export function buildTidewater(game) {
     if (t.storms === 0) {
       confirmBox({
         title: 'Storm?',
-        body: `Resets salt, channels, salt pans, pools, moon and kelp. You get ${whole(d.driftGain)} driftwood.`,
+        body: `Resets ${stormResets()}. You get ${whole(d.driftGain)} driftwood.`,
         yes: 'Storm',
         onYes: () => tw.storm(S()),
       });
@@ -173,7 +179,7 @@ export function buildTidewater(game) {
   const tideBox = h('div', { class: 'box' },
     h('h3', {}, 'Tide settings'),
     tideText, tideHint, gate.el, period.el,
-    h('p', { class: 'note' }, 'Changes apply at the next tide. A longer tide leaves more salt at once.'),
+    h('p', { class: 'note' }, 'Changes apply at the next tide.'),
     lastTide);
 
   function updateTide(t, d) {
@@ -183,9 +189,9 @@ export function buildTidewater(game) {
     setText(tideText, `High water: ${secs(d.high)}, fills ${pct(fillFrac)} of the pools. Low water: ${secs(d.low)}, dries ${pct(dryFrac)}. A tide leaves salt for the smaller of the two.`);
     const filled = Math.min(1, fillFrac);
     let hint;
-    if (dryFrac < filled * 0.93) hint = 'Drying is behind. Shorten high water or add salt pans.';
-    else if (fillFrac >= 1 && dryFrac >= 1) hint = 'The pools are the limit. Dig them deeper or shorten the tide.';
-    else if (filled < dryFrac * 0.93) hint = 'Filling is behind. Lengthen high water or add channels.';
+    if (dryFrac < filled * 0.93) hint = 'Drying is the limit.';
+    else if (fillFrac >= 1 && dryFrac >= 1) hint = 'Pools are the limit.';
+    else if (filled < dryFrac * 0.93) hint = 'Filling is the limit.';
     else hint = 'Filling and drying match.';
     setText(tideHint, hint);
 
@@ -209,7 +215,8 @@ export function buildTidewater(game) {
     h('button', { class: 'act', onclick: () => tw.feedAll(S()) }, 'Buy all'), h('kbd', {}, 'M'));
 
   const kelpText = h('p', { class: 'desc' });
-  const kelpBox = h('div', { class: 'box' }, h('h3', {}, 'Kelp'), kelpText);
+  const bed = kelpBed();
+  const kelpBox = h('div', { class: 'box' }, h('h3', {}, 'Kelp'), bed.el, kelpText);
 
   // The reef, from the expansion. Planting is always done by hand.
   const plots = [];
@@ -220,7 +227,7 @@ export function buildTidewater(game) {
     plots.push({ select, worth, el: h('div', { class: 'tw-tile' }, h('div', { class: 'at' }, `Plot ${i + 1}`), select, worth) });
   }
   const reefBox = h('div', { class: 'box' }, h('h3', {}, 'Reef'),
-    h('p', { class: 'desc' }, 'Coral grows by 1 every tide. Replanting a plot starts it again.'),
+    h('p', { class: 'desc' }, 'Coral grows by 1 every tide. Replanting a plot resets it.'),
     tw.CORALS.map((c) => h('p', { class: 'desc' }, `${c.name}: ${c.text}`)),
     h('div', { class: 'tw-tiles' }, plots.map((p) => p.el)));
 
@@ -241,7 +248,7 @@ export function buildTidewater(game) {
     const ready = d.canStorm && d.driftGain.gte(1);
     const line = LINES.find((p) => p.id === 'storm');
     let text;
-    if (ready) text = ['Resets salt, channels, salt pans, pools, moon and kelp.', `Salt made this calm: ${amount(t.calmSalt)}.`];
+    if (ready) text = [`Resets ${stormResets()}.`, `Salt made this calm: ${amount(t.calmSalt)}.`];
     else if (d.lines <= LINES.indexOf(line)) text = [`Pass ${line.name} this calm to storm (${whole(line.salt)} salt in one tide).`];
     else text = ['Not enough salt made this calm.'];
     box.set({ shown: !!t.seen.storm, text, label: ready ? `Storm for ${whole(d.driftGain)} driftwood` : 'Storm', ready });
@@ -282,7 +289,8 @@ export function buildTidewater(game) {
     setShown(buyAll, t.open && anyManual);
 
     setShown(kelpBox, t.open && !!t.seen.kelp);
-    if (t.seen.kelp) setText(kelpText, `${t.kelp.toLocaleString('en-US')} tides of growth. Multiplies salt by ${format(d.kelp, 2)}. Storms remove it.`);
+    if (t.seen.kelp) bed.set(Math.log10(t.kelp + 1) / 5);
+    if (t.seen.kelp) setGlow(kelpText, `${t.kelp.toLocaleString('en-US')} tides of growth. [Multiplies salt by ${format(d.kelp, 2)}.]`);
 
     const known = new Decimal(d.kelp).mul(d.driftBed).mul(d.lineMult);
     const other = d.strength.div(known);
@@ -298,7 +306,7 @@ export function buildTidewater(game) {
 
   const lines = pointList(LINES, (p) => `${whole(p.salt)} salt`);
   const linesPanel = h('div', { class: 'panel' },
-    h('p', { class: 'desc' }, 'Passed when a single tide leaves that much salt. Lasts until the next storm.'),
+    h('p', { class: 'desc' }, 'Passed when a single tide leaves that much salt. Lasts until you storm.'),
     lines.el);
 
   // --- Driftwood ---------------------------------------------------------
@@ -320,10 +328,10 @@ export function buildTidewater(game) {
 
   function updateDrift(t, d) {
     setText(driftAmount, whole(t.driftwood));
-    setText(driftText, `Washed up ${whole(t.totalDriftwood)} driftwood${t.folds > 0 ? ' this fold' : ''}. Multiplies salt by ${format(d.driftBed, 2)}.`);
+    setGlow(driftText, `Washed up ${whole(t.totalDriftwood)} driftwood${t.folds > 0 ? ' this fold' : ''}. [Multiplies salt by ${format(d.driftBed, 2)}.]`);
     const washing = !!S().atlas.nodes.t_storm;
     setShown(washText, washing);
-    if (washing) setText(washText, `Washing up ${format(d.driftGain.mul(tw.BAL.passiveDriftPerSecond * pace()), 1)} driftwood per second.`);
+    if (washing) setText(washText, `Gaining ${format(d.driftGain.mul(tw.BAL.passiveDriftPerSecond * pace()), 1)} driftwood per second.`);
     updateStorm(driftStorm, t, d);
     driftGrid.update();
   }

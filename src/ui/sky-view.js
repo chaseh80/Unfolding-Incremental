@@ -108,7 +108,7 @@ export function buildSky(game) {
       setText(infoName, node.name || { travel: 'A star', edge: 'Further out' }[node.kind] || '');
       setText(infoText, nodeText(node) + (node.kind === 'edge' && k ? ` Taken ${k}×.` : ''));
       const owned = k > 0 && node.kind !== 'edge';
-      setText(infoCost, owned ? 'Taken' : nova.reachable(s, hover) ? `${whole(cost)} stardust` : 'Out of reach');
+      setText(infoCost, owned ? 'Taken' : nova.reachable(s, hover) ? `${whole(cost)} stardust` : 'Unavailable');
     } else {
       setText(infoName, `${whole(n.dust)} stardust`);
       setText(infoText, `The next star costs ${whole(cost)}.`);

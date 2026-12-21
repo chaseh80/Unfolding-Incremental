@@ -1,7 +1,8 @@
 // Everything you see while looking at Cinder.
-import { h, setText, setShown, setClass, setDisabled, confirmBox } from './dom.js';
+import { h, setText, setGlow, setShown, setClass, setDisabled, confirmBox } from './dom.js';
 import { Decimal, format, formatInt, formatMult, formatTemp, formatTime } from '../core/num.js';
 import { upgradeGrid, feedRow, subTabs, pointList, resetBox, breakdown, shineStat, dial, real, speedLabel } from './parts.js';
+import { emberPile } from './pictures.js';
 import * as cinder from '../worlds/cinder.js';
 import { paceMult } from '../worlds/links.js';
 
@@ -244,7 +245,8 @@ export function buildCinder(game) {
   const damperBox = h('div', { class: 'box' }, h('h3', {}, 'Damper'), damper.el);
 
   const embersText = h('p', { class: 'desc' });
-  const embersBox = h('div', { class: 'box' }, h('h3', {}, 'Embers'), embersText);
+  const pile = emberPile();
+  const embersBox = h('div', { class: 'box' }, h('h3', {}, 'Embers'), pile.el, embersText);
 
   const ashBurn = resetBox({ title: 'Burn down', accent: 'ash-accent', onClick: tryBurn, hotkey: 'B' });
 
@@ -303,7 +305,8 @@ export function buildCinder(game) {
     }
 
     setShown(embersBox, c.lit && !!c.seen.embers);
-    if (c.seen.embers) setText(embersText, `Multiplying heat by ${format(d.embers, 2)} due to ${formatTime(c.burnTime)} spent building.`);
+    if (c.seen.embers) pile.set(Math.log10(d.embers) / 3.5);
+    if (c.seen.embers) setGlow(embersText, `Built up for ${formatTime(c.burnTime)}. [Multiplies heat by ${format(d.embers, 2)}.]`);
 
     const known = new Decimal(d.base).mul(d.bellowsMult).mul(d.ignitionMult).mul(d.ashBed).mul(d.embers).mul(d.glassHeat);
     const other = c.lit ? d.rate.div(known) : new Decimal(1);
@@ -321,8 +324,13 @@ export function buildCinder(game) {
   // --- Ignition points ---------------------------------------------------
 
   const points = pointList(IGN, (p) => formatTemp(p.temp));
+  // What the points with a formula come to.
+  const pointWorth = (c) => {
+    const peak = formatMult(c.peakTemp / 100);
+    return { iron: formatMult(Math.pow(c.peakTemp / 1000, 2)), white: peak, fusion: peak };
+  };
   const ignitionPanel = h('div', { class: 'panel' },
-    h('p', { class: 'desc' }, 'Every 100°C is 10× the heat per second. Points last until the fire goes out.'),
+    h('p', { class: 'desc' }, 'Every 100°C is 10× the heat per second. Lasts until you burn down.'),
     points.el);
 
   // --- Ash ---------------------------------------------------------------
@@ -345,10 +353,10 @@ export function buildCinder(game) {
   function updateAsh(c, d) {
     setText(ashAmount, whole(c.ash));
     const since = c.totalGlass.gt(0) ? ' since last smelt' : (c.folds > 0 ? ' this fold' : '');
-    setText(ashText, `Raked ${whole(c.totalAsh)} ash${since}. Multiplies heat by ${format(d.ashBed, 2)}.`);
+    setGlow(ashText, `Raked ${whole(c.totalAsh)} ash${since}. [Multiplies heat by ${format(d.ashBed, 2)}.]`);
     const shedding = cinder.sheds(S());
     setShown(shedText, shedding);
-    if (shedding) setText(shedText, `Shedding ${format(d.ashGain.mul(cinder.BAL.passiveAshPerSecond * pace()), 1)} ash per second.`);
+    if (shedding) setText(shedText, `Gaining ${format(d.ashGain.mul(cinder.BAL.passiveAshPerSecond * pace()), 1)} ash per second.`);
     updateBurn(ashBurn, c, d);
     ashGrid.update();
   }
@@ -379,12 +387,12 @@ export function buildCinder(game) {
 
   function updateGlass(c, d) {
     setText(glassAmount, whole(c.glass));
-    setText(glassText, c.totalGlass.gt(0)
-      ? `Made ${whole(c.totalGlass)} glass${c.folds > 0 ? ' this fold' : ''}. Multiplies heat by ${format(d.glassHeat, 2)}.`
+    setGlow(glassText, c.totalGlass.gt(0)
+      ? `Made ${whole(c.totalGlass)} glass${c.folds > 0 ? ' this fold' : ''}. [Multiplies heat by ${format(d.glassHeat, 2)}.]`
       : 'No glass yet.');
     const standing = !!S().atlas.nodes.c_glass;
     setShown(glassPassive, standing);
-    if (standing) setText(glassPassive, `Making ${format(d.glassGain.mul(cinder.BAL.passiveGlassPerSecond * pace()), 1)} glass per second.`);
+    if (standing) setText(glassPassive, `Gaining ${format(d.glassGain.mul(cinder.BAL.passiveGlassPerSecond * pace()), 1)} glass per second.`);
 
     const need = cinder.BAL.glassNeedsAsh;
     let missing = '';
@@ -392,7 +400,7 @@ export function buildCinder(game) {
     else if (c.totalAsh.lt(need)) missing = `Need ${whole(need)} ash raked since last smelt. You have ${whole(c.totalAsh)}.`;
     const ready = d.canSmelt && d.glassGain.gte(1);
     smeltBox.set({
-      text: ['Resets the fire, ash and Ash upgrades.', `Clearing for ${formatTime(c.smeltTime)}. Multiplies glass gain by ${format(d.settle, 2)}.`, missing],
+      text: ['Resets the fire, ash and Ash upgrades.', `Clearing for ${formatTime(c.smeltTime)}. [Multiplies glass gain by ${format(d.settle, 2)}.]`, missing],
       label: ready ? `Smelt for ${whole(d.glassGain)} glass` : 'Smelt',
       ready,
     });
@@ -404,7 +412,7 @@ export function buildCinder(game) {
 
   const tabs = subTabs([
     { id: 'fire', label: 'Fire', panel: firePanel, update: updateFire, open: () => true },
-    { id: 'ignition', label: 'Ignition points', panel: ignitionPanel, update: (c, d) => points.update(c.bestPoints, d.points, cinder.pointCap(S())), open: (c) => c.bestPoints >= 1 },
+    { id: 'ignition', label: 'Ignition points', panel: ignitionPanel, update: (c, d) => points.update(c.bestPoints, d.points, cinder.pointCap(S()), pointWorth(c)), open: (c) => c.bestPoints >= 1 },
     { id: 'ash', label: 'Ash', panel: ashPanel, update: updateAsh, open: (c) => !!c.seen.ash },
     { id: 'glass', label: 'Glass', panel: glassPanel, update: updateGlass, open: (c) => !!c.seen.glass },
   ], {

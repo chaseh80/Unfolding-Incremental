@@ -1,5 +1,5 @@
 // Everything you see while looking at Hollow.
-import { h, setText, setShown, setClass, setDisabled, confirmBox } from './dom.js';
+import { h, setText, setGlow, setShown, setClass, setDisabled, confirmBox } from './dom.js';
 import { format, formatInt, formatMult, formatTime } from '../core/num.js';
 import { upgradeGrid, subTabs, pointList, resetBox, breakdown, shineStat, real, speedLabel } from './parts.js';
 import { f0, attr, showSvg, dec, rng, makeScene, mainBar } from './scene.js';
@@ -34,7 +34,7 @@ export function buildHollow(game) {
     if (H().order.length === 0) return;
     confirmBox({
       title: 'Dissolve the lattice?',
-      body: 'Refunds every facet spent on nodes. The crystal you are holding resets to 0.',
+      body: S().eclipse.up.h_keep ? 'Refunds all facets.' : 'Refunds all facets. Crystal resets to 0.',
       yes: 'Dissolve',
       onYes: () => hollow.dissolve(S()),
     });
@@ -204,16 +204,15 @@ export function buildHollow(game) {
   const row4 = rowOf(4, true);
   const row5 = rowOf(5);
   const core = h('div', { class: 'lattice-row core' }, hollow.NODES.filter((n) => n.core).map(makeCard));
-  const pickNote = h('p', { class: 'desc' });
+  const dissolveNote = h('p', { class: 'note' });
   const dissolveBtn = h('button', { class: 'act', onclick: tryDissolve }, 'Dissolve');
-  const latticeBox = h('div', { class: 'box' }, h('h3', {}, 'Lattice'), pickNote,
+  const latticeBox = h('div', { class: 'box' }, h('h3', {}, 'Lattice'),
     row1, row2, bridges, row3, row4, row5, core,
     h('div', { class: 'row' }, dissolveBtn),
-    h('p', { class: 'note' }, 'Dissolve refunds all facets. Crystal resets to 0.'));
+    dissolveNote);
 
   function updateLattice(c, d) {
-    const picks = hollow.firstRowPicks(c, S());
-    setText(pickNote, `Pick ${picks} from the first row. Each node needs the one above it.`);
+    setText(dissolveNote, S().eclipse.up.h_keep ? 'Refunds all facets.' : 'Refunds all facets. Crystal resets to 0.');
     setShown(row2, !!c.seen.row2);
     setShown(bridges, !!c.seen.bridges);
     setShown(row3, !!c.seen.row3);
@@ -228,7 +227,7 @@ export function buildHollow(game) {
       setClass(k.el, 'cant', !st.owned && !st.ok);
       const cost = hollow.nodeCost(c, id);
       const price = cost === 0 ? 'Free' : `${cost} facet${cost === 1 ? '' : 's'}`;
-      setText(k.state, st.owned ? 'Grown' : (st.blocked ? st.why : price));
+      setText(k.state, st.owned ? 'Grown' : (st.blocked ? 'Unavailable' : price));
       const worth = d.worth[id] !== undefined ? d.worth[id] : d.light[id];
       setShown(k.value, !!st.owned && worth !== undefined);
       if (st.owned && worth !== undefined) setText(k.value, formatMult(worth));
@@ -243,10 +242,10 @@ export function buildHollow(game) {
     const ready = d.canCollapse && d.geodeGain.gte(1);
     const hall = hollow.CHAMBERS.find((p) => p.id === 'hall');
     let text;
-    if (d.chambers <= hollow.CHAMBERS.indexOf(hall)) text = [`Reach ${hall.name} this collapse to collapse (${whole(hall.crystal)} crystal).`];
+    if (d.chambers <= hollow.CHAMBERS.indexOf(hall)) text = [`Needs ${hall.name} (${whole(hall.crystal)} crystal).`];
     else if (ready) text = ['Resets crystal, facets and the lattice.', `Crystal grown this collapse: ${amount(c.grown)}.`];
     else text = [`Crystal grown this collapse: ${amount(c.grown)} of ${whole(hollow.BAL.geodeNeedsCrystal)} needed.`];
-    if (c.seen.collapse) text[2] = `Pressure building for ${formatTime(c.collapseTime)}. Multiplies geode gain by ${format(d.pressure, 2)}.`;
+    if (c.seen.collapse) text[2] = `Pressure building for ${formatTime(c.collapseTime)}. [Multiplies geode gain by ${format(d.pressure, 2)}.]`;
     box.set({ shown: !!c.seen.collapse, text, label: ready ? `Collapse for ${whole(d.geodeGain)} geodes` : 'Collapse', ready });
   }
 
@@ -308,7 +307,7 @@ export function buildHollow(game) {
 
   function updateGeodes(c, d) {
     setText(geodeAmount, whole(c.geodes));
-    setText(geodeText, `Found ${whole(c.totalGeodes)} geodes${c.folds > 0 ? ' this fold' : ''}. Multiplies crystal by ${format(d.geodeBed, 2)}.`);
+    setGlow(geodeText, `Found ${whole(c.totalGeodes)} geodes${c.folds > 0 ? ' this fold' : ''}. [Multiplies crystal by ${format(d.geodeBed, 2)}.]`);
     const falling = !!S().atlas.nodes.h_geode;
     setShown(fallText, falling);
     if (falling) setText(fallText, `Gaining ${format(d.geodeGain.mul(hollow.BAL.passiveGeodePerSecond * pace()), 1)} geodes per second.`);

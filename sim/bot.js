@@ -15,6 +15,8 @@ import * as hollow from '../src/worlds/hollow.js';
 import * as sf from '../src/worlds/stormfront.js';
 import { actObservatory } from './stargazer.js';
 import * as obs from '../src/observatory.js';
+import * as nova from '../src/nova.js';
+import { paceMult } from '../src/worlds/links.js';
 
 function cheapest(list, owned, ok = () => true) {
   let best = null;
@@ -37,11 +39,16 @@ function shouldFold(state, world, every) {
   if (a.total.eq(0)) return w.pending.gte(5);
   const next = nextNode(state);
   if (next && a.starlight.add(w.pending.floor()).gte(atlas.costOf(state, next))) return true;
+  // Soft capped, it is hardly growing: a third of everything so far will do.
+  const mod = { cinder, tidewater: tw, grove, clockwork: cw, hollow, stormfront: sf }[world];
+  if (w.pending.gte(a.total.div(3)) && atlas.shineRate(mod.calc(state).shine, w.pending, paceMult(state, world)).soft) return true;
   return w.pending.gte(a.total.max(1));
 }
 
 function actAtlas(state) {
   for (let n = nextNode(state); n && atlas.buy(state, n.id); n = nextNode(state));
+  // Clear skies, from Nova, once it hardly dents what is in hand.
+  while (nova.clearOpen(state) && state.atlas.starlight.gte(nova.clearCost(state).mul(10)) && nova.buyClear(state));
 }
 
 function actCinder(state, every) {

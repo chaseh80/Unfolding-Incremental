@@ -1,7 +1,7 @@
 // Everything you see while looking at Stormfront. Its look is in
 // css/worlds/stormfront.css. Three sub-tabs: the storm itself, the peals,
 // and fulgurite.
-import { h, setText, setShown, setClass, setDisabled, confirmBox } from './dom.js';
+import { h, setText, setGlow, setShown, setClass, setDisabled, confirmBox } from './dom.js';
 import { format, formatInt, formatMult, formatTime } from '../core/num.js';
 import { setWidth, upgradeGrid, feedRow, subTabs, resetBox, breakdown, shineStat, real, speedLabel } from './parts.js';
 import { struckPower, paceMult } from '../worlds/links.js';
@@ -25,7 +25,7 @@ export function buildStormfront(game) {
     if (c.fronts === 0) {
       confirmBox({
         title: 'Let the front pass?',
-        body: `Resets charge, thunder, updrafts, anvils, forks and the mast. You get ${whole(d.fulgGain)} fulgurite.`,
+        body: `Resets charge, thunder, updrafts, anvils${S().stormfront.fulgUp.keep || S().eclipse.up.s_mast ? ' and forks' : ', forks and the mast'}. You get ${whole(d.fulgGain)} fulgurite.`,
         yes: 'Let it pass',
         onYes: () => sf.pass(S()),
       });
@@ -324,8 +324,9 @@ export function buildStormfront(game) {
   let lastStrikes = null;
   let lastAim = 'ground';
   const aimDetail = h('p', { class: 'sf-aimdetail' });
+  const aimRule = h('p', { class: 'desc' });
   const aimBox = h('div', { class: 'sf-panel sf-aim' },
-    h('p', { class: 'desc' }, 'Pick where the next strike lands. A target is boosted by the biggest strike it has taken. Aimed strikes pay no thunder.'),
+    aimRule,
     scene, aimDetail);
   scene.append(strikeBar);
 
@@ -354,6 +355,7 @@ export function buildStormfront(game) {
       setText(k.w, d.strike.gt(record) ? `now ${formatMult(bonusFor(c, id, d.strike))}` : '');
     }
 
+    setText(aimRule, `Each target is boosted by the biggest strike it has taken.${S().eclipse.up.paid ? '' : ' Aimed strikes pay no thunder.'}`);
     // What the aimed target does, in one line under the scene.
     let detail = 'Ground: strikes pay thunder.';
     if (aim !== 'ground') {
@@ -387,7 +389,7 @@ export function buildStormfront(game) {
     if (d.peals <= sf.PEALS.indexOf(sheet)) text = [`Needs ${sheet.name}.`];
     else if (ready) text = [`Thunder this front: ${amount(c.totalThunder)}.`];
     else text = [`Thunder this front: ${amount(c.totalThunder)} of ${whole(sf.BAL.fulgNeedsThunder)}.`];
-    if (c.seen.pass) text[2] = `Fulgurite ×${format(d.rain, 2)} from ${formatTime(c.frontTime)} of rain.`;
+    if (c.seen.pass) text[2] = `[Fulgurite ×${format(d.rain, 2)}] from ${formatTime(c.frontTime)} of rain.`;
     pass.set({ shown: !!c.seen.pass, text, label: ready ? `Let it pass for ${whole(d.fulgGain)} fulgurite` : 'Let it pass', ready });
   }
 
@@ -496,7 +498,7 @@ export function buildStormfront(game) {
     if (c.bestPeals >= 1) updatePeals(c, d);
     if (c.seen.pass) {
       const falling = S().atlas.nodes.s_fulg ? `, +${format(d.fulgGain.mul(sf.BAL.passiveFulgPerSecond * p), 1)} per second` : '';
-      setText(fulgText, `Charge ×${format(d.bed, 2)}${falling}`);
+      setGlow(fulgText, `[Charge ×${format(d.bed, 2)}]${falling}`);
       fulgGrid.update();
     }
   }

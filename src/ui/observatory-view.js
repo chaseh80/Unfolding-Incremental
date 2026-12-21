@@ -108,7 +108,7 @@ export function buildObservatory(game) {
     return { m, el };
   });
   const milestoneBox = h('div', { class: 'box' }, h('h3', {}, 'Milestones'),
-    h('p', { class: 'desc' }, 'By stars charted in all, whichever constellations they are in.'),
+    h('p', { class: 'desc' }, 'Counts stars from every constellation.'),
     h('div', { class: 'ob-tiles' }, milestones.map((k) => k.el)));
 
   const instruments = obs.INSTRUMENTS.map((u) => {
@@ -118,7 +118,6 @@ export function buildObservatory(game) {
     return { u, el, price };
   });
   const instrumentGroup = h('div', { class: 'group' }, h('h3', {}, 'Instruments'),
-    h('p', { class: 'desc' }, 'Paid for by two worlds at once, out of what they hold right now.'),
     h('div', { class: 'grid' }, instruments.map((k) => k.el)));
 
   // Everything that needs the Observatory open. After a Nova it closes again
@@ -153,7 +152,7 @@ export function buildObservatory(game) {
       setText(k.text, left > 0 ? `Focus ×${format(f, 2)}, ×${full} in ${formatTime(left)}.` : `Focus ×${full}.`);
     });
     const sky = obs.skyMult(s);
-    setText(scopeNote, `${obs.reached(s, 'steady') ? 'A moved telescope keeps half its focus.' : 'Moving a telescope starts its focus again.'}${sky > 1 ? ` Milestones and Aperture make every telescope ×${format(sky, 1)} faster.` : ''}`);
+    setText(scopeNote, `${obs.reached(s, 'steady') ? 'A moved telescope keeps half its focus.' : 'Moving a telescope resets its focus.'}${sky > 1 ? ` All telescopes are ${format(sky, 1)}× faster.` : ''}`);
     // Show what has been reached and the next two, so the list unfolds.
     let ahead = 0;
     for (const k of milestones) {

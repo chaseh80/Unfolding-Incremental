@@ -20,7 +20,8 @@ const RESETS = {
   stormfront: ['fronts', 'First front passes'],
 };
 
-const shines = (s, id) => WORLDS.find((w) => w.id === id).mod.calc(s).shine > 0;
+// Each world notes for itself when it first shines (Cinder calls it done).
+const shines = (s, id) => (id === 'cinder' ? s.cinder.done : s[id].shining);
 
 function build() {
   const list = [

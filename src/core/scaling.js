@@ -5,6 +5,13 @@
 // purchase from carrying the whole game forever.
 import { Decimal, D } from './num.js';
 
+/**
+ * Worlds that work a tick out in small pieces use at most about this many,
+ * so a fast world or a long absence doesn't cost thousands of them. A page
+ * being watched never needs this many.
+ */
+export const LIMITS = { pieces: 16 };
+
 export function effectiveLevel(n, scaleStart, scalePower) {
   if (!scaleStart || n < scaleStart) return n;
   return scaleStart * Math.pow(n / scaleStart, scalePower);

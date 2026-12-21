@@ -30,6 +30,7 @@
 [hidden] { display: none !important; }
 
 html { background: var(--bg); }
+html { overflow-x: clip; }
 body {
   margin: 0;
   background: var(--bg);
@@ -337,3 +338,36 @@ section.sf .modal { --m: var(--bolt); }
   padding: 8px 10px; font: 13px/1.4 Consolas, 'Lucida Console', 'Courier New', monospace;
 }
 .modal textarea.note-field:focus { outline: none; border-color: var(--m, #ccc); }
+
+/* What a number does to you, picked out of its sentence. Each world glows in its own colour. */
+.mult { font-weight: 600; color: var(--mult, var(--accent)); text-shadow: 0 0 10px var(--mult, var(--accent)); }
+.now { display: block; font-size: 13px; }
+[hidden].now { display: none; }
+
+/* A row that buys itself: "Automatic" over what the next one needs. */
+.feed .auto { white-space: pre; }
+.feed .feed-buy .act { white-space: nowrap; }
+
+/* Small pictures inside a box (src/ui/pictures.js). --f runs from 0 to 1. */
+.picture { margin: 2px auto 8px; line-height: 0; text-align: center; }
+.picture svg { max-width: 100%; height: auto; }
+.picture.embers .glow { fill: #ff5a1c; opacity: calc(0.08 + var(--f, 0) * 0.42); filter: blur(9px); }
+.picture.embers .coal { fill: #1c1310; stroke: #3a261c; stroke-width: 1; transition: fill 1s, stroke 1s; }
+.picture.embers .coal.on { fill: #c43c10; stroke: #ff9a3c; animation: ember-breathe 4s ease-in-out var(--d) infinite; }
+@keyframes ember-breathe { 0%, 100% { fill: #a8300c; } 50% { fill: #f0641e; } }
+.picture.kelp .frond { opacity: 0; transition: opacity 1.5s; }
+.picture.kelp .frond.on { opacity: 1; }
+.picture.kelp .stem { fill: none; stroke: #3f8f6a; stroke-width: 2; }
+.picture.kelp .frond path:not(.stem) { fill: #58b088; }
+.picture.kelp .floor { stroke: #35566a; stroke-width: 2; }
+.picture.rings .ring { fill: none; stroke: #4a3a26; stroke-width: 0; transition: stroke-width 1s; }
+.picture.rings .ring.on { stroke: #c79a5e; stroke-width: 1.6; }
+@media (prefers-reduced-motion: reduce) { .picture.embers .coal.on { animation: none; } }
+
+/* "(soft capped)" and the box it opens on hover. */
+.soft { position: relative; display: inline-block; font-size: 12px; color: var(--mult, var(--accent, #ffb86b)); cursor: help; white-space: nowrap; }
+.soft[hidden] { display: none; }
+.shine-wrap { display: flex; flex-direction: column; align-items: center; }
+.shine-wrap[hidden] { display: none; }
+.tipbox { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); z-index: 30; padding: 6px 10px; background: #0b0b10; border: 1px solid currentColor; color: #f1ece2; font-size: 12px; line-height: 1.4; white-space: nowrap; visibility: hidden; opacity: 0; transition: opacity 0.12s; pointer-events: none; }
+.soft:hover .tipbox, .soft:focus-visible .tipbox { visibility: visible; opacity: 1; }

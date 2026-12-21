@@ -25,6 +25,22 @@ export function setText(el, text) {
   }
 }
 
+/**
+ * Text with [parts in brackets] that glow, for what a number does to you:
+ * "Raked 229 ash. [Multiplies heat by 8.80.]" The pieces are kept and only
+ * their words change, so nothing flickers.
+ */
+export function setGlow(el, text) {
+  if (el.__text === text) return;
+  el.__text = text;
+  const parts = text.split(/\[(.+?)\]/);
+  if (!el.__parts || el.__parts.length !== parts.length) {
+    el.__parts = parts.map((_, i) => (i % 2 ? h('b', { class: 'mult' }) : h('span')));
+    el.replaceChildren(...el.__parts);
+  }
+  parts.forEach((p, i) => { if (el.__parts[i].textContent !== p) el.__parts[i].textContent = p; });
+}
+
 export function setShown(el, shown) {
   const want = !!shown;
   if (el.__shown !== want) {

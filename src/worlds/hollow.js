@@ -12,7 +12,7 @@
 import { Decimal, D } from '../core/num.js';
 import { costAt, affordableLevel } from '../core/scaling.js';
 import { emit } from '../core/events.js';
-import { gather } from '../atlas.js';
+import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
 import { outsideMult, lightMult, passiveBoost } from './links.js';
 
 // ---------------------------------------------------------------------------
@@ -316,7 +316,7 @@ export function calc(state, nodes = state.hollow.nodes) {
   const chamberMult = passed('blue') ? Math.pow(passed('sump') ? 3 : BAL.chamberMult, chambers) : 1;
   let other = D(1);
   if (U.polish) other = other.mul(3);
-  if (N.h_star) other = other.mul(h.given.add(1));
+  if (N.h_star) other = other.mul(nodeWorth(state, 'h_star'));
   other = other.mul(outsideMult(state, 'hollow'));
   const facetMult = Decimal.pow(BAL.facetMult, facets);
   const rate = h.open ? lattice.mul(facetMult).mul(geodeBed).mul(chamberMult).mul(other) : D(0);
@@ -493,5 +493,5 @@ export function tick(state, dt) {
     h.geodes = h.geodes.add(found);
     h.totalGeodes = h.totalGeodes.add(found);
   }
-  if (d.shine > 0) h.pending = h.pending.add(d.shine * dt / 60);
+  if (d.shine > 0) shineOn(state, 'hollow', d.shine, dt);
 }

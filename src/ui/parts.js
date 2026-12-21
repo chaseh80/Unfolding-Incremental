@@ -1,6 +1,7 @@
 // Pieces of the page that more than one world uses.
-import { h, setText, setShown, setClass, setDisabled } from './dom.js';
+import { h, setText, setGlow, setShown, setClass, setDisabled } from './dom.js';
 import { Decimal, format, formatInt } from '../core/num.js';
+import { shineRate } from '../atlas.js';
 
 export function setWidth(el, frac) {
   const w = (Math.max(0, Math.min(1, frac || 0)) * 100).toFixed(1) + '%';
@@ -57,7 +58,7 @@ export function upgradeGrid(list, { owned, have, buy, unit, seen, shownKey, visi
   };
 }
 
-/** One row for something you buy over and over. */
+/** One row for something you buy over and over. A free one buys itself, and says what the next needs. */
 export function feedRow({ name, onBuy, onMax }) {
   const count = h('span', { class: 'count' });
   const desc = h('p', { class: 'desc' });
@@ -79,6 +80,7 @@ export function feedRow({ name, onBuy, onMax }) {
       setShown(buy, buyable && !v.free);
       setShown(max, buyable && !v.free);
       setShown(auto, buyable && v.free);
+      if (buyable && v.free) setText(auto, `Automatic\nNext at ${v.cost}`);
       if (buyable && !v.free) {
         setText(buy, `Buy for ${v.cost}`);
         setDisabled(buy, !v.affordable);
@@ -122,19 +124,23 @@ export function pointList(list, label) {
   const rows = list.map((p) => {
     const name = h('b');
     const text = h('p');
-    const li = h('li', {}, h('div', { class: 'deg' }, label(p)), h('div', { class: 'what' }, name, text));
-    return { p, li, name, text };
+    const now = h('p', { class: 'now' });
+    const li = h('li', {}, h('div', { class: 'deg' }, label(p)), h('div', { class: 'what' }, name, text, now));
+    return { p, li, name, text, now };
   });
   return {
     el: h('ul', { class: 'points wide' }, rows.map((r) => r.li)),
-    /** known: how many you have ever passed. lit: how many count right now. limit: how many exist for this player. */
-    update(known, lit, limit = rows.length) {
+    /** known: how many you have ever passed. lit: how many count right now. limit: how many exist for this player. worth: id -> what a formula comes to now. */
+    update(known, lit, limit = rows.length, worth = {}) {
       rows.forEach((r, i) => {
         setShown(r.li, i <= known && i < limit);
         setClass(r.li, 'lit', i < lit);
         setClass(r.li, 'unknown', i >= known);
         setText(r.name, i < known ? r.p.name : '???');
         setText(r.text, i < known ? r.p.text : '');
+        const w = i < known && i < lit ? worth[r.p.id] : null;
+        setShown(r.now, !!w);
+        if (w) setGlow(r.now, `[Now ${w}]`);
       });
     },
   };
@@ -151,7 +157,7 @@ export function resetBox({ title, accent = '', onClick, hotkey = '' }) {
     set({ shown = true, text = [], label, ready }) {
       setShown(el, shown);
       if (!shown) return;
-      lines.forEach((line, i) => { setShown(line, !!text[i]); if (text[i]) setText(line, text[i]); });
+      lines.forEach((line, i) => { setShown(line, !!text[i]); if (text[i]) setGlow(line, text[i]); });
       setText(btn, label);
       setDisabled(btn, !ready);
     },
@@ -197,6 +203,12 @@ export function breakdown(title, labels, totalLabel) {
   };
 }
 
+/** "(soft capped)", with a box on hover saying what that does. */
+export function softTag() {
+  return h('span', { class: 'soft', tabindex: '0' }, '(soft capped)',
+    h('span', { class: 'tipbox', role: 'tooltip' }, 'Cube rooted after one hour of production'));
+}
+
 /**
  * A stat for a world's top strip, shown only while the world is shining: the
  * starlight it gathers a minute. Clicking it opens the Atlas, where worlds fold.
@@ -204,15 +216,20 @@ export function breakdown(title, labels, totalLabel) {
  */
 export function shineStat(prefix, game) {
   const rate = h('b');
-  const el = h('button', {
+  const tag = softTag();
+  const btn = h('button', {
     class: `${prefix}-stat shine-stat`, title: 'Open the Atlas',
     onclick: () => { game.state.ui.tab = 'atlas'; game.state.ui.visited.atlas = true; },
   }, rate, h('span', {}, 'starlight per minute'));
+  const el = h('div', { class: 'shine-wrap' }, btn, tag);
   return {
     el,
     set(shine, pending, pace = 1) {
       setShown(el, shine > 0);
-      if (shine > 0) setText(rate, format(real(shine, pace), 2));
+      if (!(shine > 0)) return;
+      const now = shineRate(shine, pending, pace);
+      setText(rate, format(now.rate, 2));
+      setShown(tag, now.soft);
     },
   };
 }

@@ -84,10 +84,10 @@ export const statOf = (state, w) => D(state[w.id][w.field]);
 
 // Upgrades for the Observatory as a whole. Each is paid for by two worlds.
 export const INSTRUMENTS = [
-  { id: 'second', name: 'Second telescope', text: 'One more telescope.', cost: { tidewater: '1e55', clockwork: '1e18' } },
+  { id: 'second', name: 'Second telescope', text: '+1 telescope.', cost: { tidewater: '1e55', clockwork: '1e18' } },
   { id: 'mount', name: 'Steady mount', text: 'Telescopes focus 3× faster.', cost: { cinder: '1e185', grove: '1e105' } },
   { id: 'long', name: 'Long exposure', text: 'Full focus is ×8 instead of ×4.', cost: { clockwork: '1e55', hollow: '1e53' } },
-  { id: 'third', name: 'Third telescope', text: 'One more telescope.', cost: { hollow: '1e60', stormfront: '1e112' } },
+  { id: 'third', name: 'Third telescope', text: '+1 telescope.', cost: { hollow: '1e60', stormfront: '1e112' } },
 ];
 const INSTRUMENT = Object.fromEntries(INSTRUMENTS.map((u) => [u.id, u]));
 
@@ -149,18 +149,18 @@ export const MOST_STARS = WORLD_INFO.length * BAL.stars;
 // makes one corona upgrade stronger (src/eclipse.js); the rest help the
 // Observatory itself.
 export const MILESTONES = [
-  { stars: 1, kind: 'charge', text: 'A charge, to make one corona upgrade stronger.' },
-  { stars: 2, kind: 'aperture', text: 'Unlocks Aperture, a corona upgrade that can be bought again and again.' },
+  { stars: 1, kind: 'charge', text: '+1 charge. A charge makes one corona upgrade stronger.' },
+  { stars: 2, kind: 'aperture', text: 'Unlocks Aperture, a repeatable corona upgrade.' },
   { stars: 3, kind: 'steady', text: 'A telescope keeps half its focus when moved.' },
-  { stars: 4, kind: 'charge', text: 'A second charge.' },
-  { stars: 6, kind: 'charge', text: 'A third charge.' },
+  { stars: 4, kind: 'charge', text: '+1 charge.' },
+  { stars: 6, kind: 'charge', text: '+1 charge.' },
   { stars: 8, kind: 'fast', text: 'Telescopes are 2× faster.' },
-  { stars: 10, kind: 'charge', text: 'A fourth charge.' },
-  { stars: 14, kind: 'charge', text: 'A fifth charge.' },
-  { stars: 18, kind: 'fast', text: 'Telescopes are 2× faster again.' },
-  { stars: 24, kind: 'charge', text: 'A sixth charge.' },
-  { stars: 30, kind: 'charge', text: 'A seventh charge.' },
-  { stars: 38, kind: 'fast', text: 'Telescopes are 2× faster again.' },
+  { stars: 10, kind: 'charge', text: '+1 charge.' },
+  { stars: 14, kind: 'charge', text: '+1 charge.' },
+  { stars: 18, kind: 'fast', text: 'Telescopes are 2× faster.' },
+  { stars: 24, kind: 'charge', text: '+1 charge.' },
+  { stars: 30, kind: 'charge', text: '+1 charge.' },
+  { stars: 38, kind: 'fast', text: 'Telescopes are 2× faster.' },
 ];
 
 /** How many milestones of one kind have been reached. */

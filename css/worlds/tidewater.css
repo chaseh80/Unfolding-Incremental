@@ -29,6 +29,7 @@ html:has(section.tw:not([hidden])) { background: #060c11; }
   --main-ink: #04121b;
   --main-hover: #7fbde0;
   --accent: var(--acc);
+  --mult: #6fd3ff;
   position: relative; color: var(--ink); text-align: center;
   font-family: Consolas, 'Lucida Console', 'Courier New', monospace; font-variant-numeric: tabular-nums;
 }

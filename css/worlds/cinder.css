@@ -20,6 +20,7 @@ html:has(section.cd:not([hidden])) { background: #0a0807; }
   --glass: #8fd9cf;
   --glass-deep: #2c6f68;
   --accent: var(--ember);
+  --mult: #ff4b2b;
   position: relative; color: var(--ink); text-align: center;
   font-family: Consolas, 'Lucida Console', 'Courier New', monospace; font-variant-numeric: tabular-nums;
 }

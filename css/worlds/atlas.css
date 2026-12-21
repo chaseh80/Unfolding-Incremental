@@ -179,6 +179,10 @@ html:has(section.atl:not([hidden])) { background: #0a0b10; }
 .atl-col b { font: 600 clamp(10px, 0.9vw, 14px) 'Josefin', sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c); }
 .atl-col .rate, .atl-col .got { font-size: clamp(9px, 0.78vw, 12px); color: var(--dim); white-space: nowrap; }
 .atl-col .got { color: var(--ink); }
+.atl-col .soft { font-size: clamp(9px, 0.78vw, 12px); color: var(--c); }
+/* The outer worlds' boxes open inward, so they stay on a narrow page. */
+.atl-col:first-child .tipbox { left: 0; transform: none; }
+.atl-col:last-child .tipbox { left: auto; right: 0; transform: none; }
 .atl .atl-col .act, .atl .atl-col .act.primary:not(:disabled) {
   width: 78%; margin-top: 10px; text-align: center; background: var(--c); color: #0a0a0e; border: 0; border-radius: 0; box-shadow: 4px 4px 0 #050508;
   font: clamp(9px, 0.82vw, 13px)/1.2 Consolas, 'Lucida Console', 'Courier New', monospace; padding: 11px 0; white-space: nowrap; overflow: hidden; transition: transform 0.1s, box-shadow 0.1s;

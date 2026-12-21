@@ -1,8 +1,9 @@
 // Everything you see while looking at Grove.
-import { h, setText, setShown, setClass, confirmBox } from './dom.js';
+import { h, setText, setGlow, setShown, setClass, confirmBox } from './dom.js';
 import { Decimal, format, formatInt, formatMult, formatTime } from '../core/num.js';
 import { setWidth, upgradeGrid, subTabs, pointList, resetBox, breakdown, shineStat, dial, real, speedLabel } from './parts.js';
 import { f0, attr, showSvg, dec, rng, makeScene, mainBar } from './scene.js';
+import { treeRings } from './pictures.js';
 import * as grove from '../worlds/grove.js';
 import { paceMult } from '../worlds/links.js';
 
@@ -22,6 +23,8 @@ export function buildGrove(game) {
   const pace = () => paceMult(game.state, 'grove');
   const G = () => game.state.grove;
 
+  const fallResets = () => (S().eclipse.up.g_age ? 'trees, roots and canopy' : 'trees, roots, canopy and age');
+
   function tryFall() {
     const g = G();
     const d = grove.calc(S());
@@ -29,7 +32,7 @@ export function buildGrove(game) {
     if (g.seedfalls === 0 && g.fires === 0) {
       confirmBox({
         title: 'Seedfall?',
-        body: `Resets trees, roots, canopy and age. You get ${whole(d.seedGain)} seeds.`,
+        body: `Resets ${fallResets()}. You get ${whole(d.seedGain)} seeds.`,
         yes: 'Seedfall',
         onYes: () => grove.seedfall(S()),
       });
@@ -182,13 +185,12 @@ export function buildGrove(game) {
   // --- Wood --------------------------------------------------------------
 
   const shareText = h('p', { class: 'desc' });
-  const shareHint = h('p', { class: 'note hint' });
   const split = dial({ min: 0, max: 100, onInput: (v) => grove.setShares(S(), null, v / 100) });
   const seed = dial({ min: 0, max: 100, onInput: (v) => grove.setShares(S(), v / 100, null) });
   // Heartwood, from the old wood expansion. Its share is always set by hand.
   const heart = dial({ min: 0, max: 90, onInput: (v) => grove.setHeartShare(S(), v / 100) });
   const heartText = h('p', { class: 'desc' });
-  const shareBox = h('div', { class: 'box' }, h('h3', {}, 'Sap'), shareText, shareHint, split.el, seed.el, heart.el, heartText);
+  const shareBox = h('div', { class: 'box' }, h('h3', {}, 'Sap'), shareText, split.el, seed.el, heart.el, heartText);
 
   function levelBox(title) {
     const count = h('span', { class: 'count' });
@@ -213,7 +215,8 @@ export function buildGrove(game) {
   const canopyBox = levelBox('Canopy');
 
   const ageText = h('p', { class: 'desc' });
-  const ageBox = h('div', { class: 'box' }, h('h3', {}, 'Age'), ageText);
+  const trunk = treeRings();
+  const ageBox = h('div', { class: 'box' }, h('h3', {}, 'Age'), trunk.el, ageText);
 
   const seedFall = resetBox({ title: 'Seedfall', accent: 'seed-accent', onClick: tryFall, hotkey: 'B' });
 
@@ -221,7 +224,7 @@ export function buildGrove(game) {
     const ready = d.canSeedfall && d.seedGain.gte(1);
     let text;
     if (d.stands <= indexOf('flower')) text = [`Reach ${whole(STANDS[indexOf('flower')].trees)} trees to flower.`];
-    else if (ready) text = ['Resets trees, roots, canopy and age.', `Seed set: ${amount(g.seedSet)} sap.`];
+    else if (ready) text = [`Resets ${fallResets()}.`, `Seed set: ${amount(g.seedSet)} sap.`];
     else text = [`Seed set: ${amount(g.seedSet)} of ${whole(grove.BAL.seedNeedsSap)} sap needed.`];
     box.set({ shown: !!g.seen.seed, text, label: ready ? `Seedfall for ${whole(d.seedGain)} seeds` : 'Seedfall', ready });
   }
@@ -236,11 +239,11 @@ export function buildGrove(game) {
       h('div', { class: 'gr-col' }, rootBox.el, canopyBox.el, rich.el)));
 
   function updateWood(g, d) {
-    heart.set({ shown: d.hasHeart, value: Math.round(g.heartShare * 100), text: `Heartwood gets ${Math.round(g.heartShare * 100)}% of all sap, before the rest is split.` });
+    heart.set({ shown: d.hasHeart, value: Math.round(g.heartShare * 100), text: `Heartwood share of all sap: ${Math.round(g.heartShare * 100)}%.` });
     setShown(heartText, d.hasHeart);
     if (d.hasHeart) {
       const light = grove.ringLight(S());
-      setText(heartText, `Heartwood ${amount(g.heartSap)}: ${format(d.rings, 1)} rings, one for each power of ten. Kept through seedfall and fire. Sap ${formatMult(d.heartMult)}.${light > 1 ? ` All starlight ${formatMult(light)}.` : ''}`);
+      setGlow(heartText, `${amount(g.heartSap)} heartwood, ${format(d.rings, 1)} rings. [Multiplies sap by ${format(d.heartMult, 2)}${light > 1 ? ` and all starlight by ${format(light, 2)}` : ''}.]`);
     }
     updateScene(g, d);
     updateMain(g, d);
@@ -252,8 +255,6 @@ export function buildGrove(game) {
       setText(shareText, g.seen.seed
         ? `Roots ${toRoots}%, canopy ${toCanopy}%, seed ${toSeed}%.`
         : `Roots ${toRoots}%, canopy ${toCanopy}%.`);
-      setText(shareHint, d.fullness >= grove.BAL.fullAt ? 'Full. More room needs roots.'
-        : d.fullness < 0.4 ? 'Mostly empty. Canopy fills it faster.' : 'Filling.');
       const auto = !!g.seedUp.forester;
       const s = Math.round(g.canopySplit * 100);
       split.set({ value: s, disabled: auto, text: `Canopy share of growth: ${s}%${auto ? ' (set by forester)' : ''}.` });
@@ -266,11 +267,12 @@ export function buildGrove(game) {
         `×${roomStep} room per level. Each level slows growth by ${Math.round((slowStep - 1) * 100)}%.`,
         g.rootSap, d.nextRoot, d.sap.mul(d.rootsShare * d.rootReach));
       canopyBox.set(d.canopyLevel,
-        `+${Math.round((canopyStep - 1) * 100)}% growth speed per level. Doubling time with room to spare: ${eta(Math.LN2 / d.rate / pace())}.`,
+        `+${Math.round((canopyStep - 1) * 100)}% growth speed per level. Doubles every ${eta(Math.LN2 / d.rate / pace())} with room to spare.`,
         g.canopySap, d.nextCanopy, d.sap.mul(d.canopyShare * d.canopyReach));
     }
     setShown(ageBox, g.planted && !!g.seen.age);
-    if (g.seen.age) setText(ageText, `Aged ${formatTime(g.age)}. Multiplies sap by ${format(d.old, 2)}. Only ages at 90% full or more. Resets on seedfall.`);
+    if (g.seen.age) trunk.set(Math.log10(g.age + 1) / 6);
+    if (g.seen.age) setGlow(ageText, `Aged ${formatTime(g.age)}. [Multiplies sap by ${format(d.old, 2)}.] Ages while at least ${S().eclipse.up.g_full ? 50 : 90}% full.`);
 
     const known = new Decimal(d.old).mul(d.seedBed).mul(d.loamBed).mul(d.standMult);
     const other = d.richness.div(known);
@@ -310,7 +312,7 @@ export function buildGrove(game) {
   function updateSeeds(g, d) {
     setText(seedAmount, whole(g.seeds));
     const since = g.totalLoam.gt(0) ? ' since last fire' : (g.folds > 0 ? ' this fold' : '');
-    setText(seedText, `Gathered ${whole(g.totalSeeds)} seeds${since}. Multiplies sap by ${format(d.seedBed, 2)}.`);
+    setGlow(seedText, `Gathered ${whole(g.totalSeeds)} seeds${since}. [Multiplies sap by ${format(d.seedBed, 2)}.]`);
     const raining = grove.seedsFallAlone(S());
     setShown(rainText, raining);
     if (raining) setText(rainText, `Gaining ${format(d.seedGain.mul(grove.BAL.passiveSeedPerSecond * pace()), 1)} seeds per second.`);
@@ -343,8 +345,8 @@ export function buildGrove(game) {
 
   function updateLoam(g, d) {
     setText(loamAmount, whole(g.loam));
-    setText(loamText, g.totalLoam.gt(0)
-      ? `Made ${whole(g.totalLoam)} loam${g.folds > 0 ? ' this fold' : ''}. Multiplies sap by ${format(d.loamBed, 2)}.`
+    setGlow(loamText, g.totalLoam.gt(0)
+      ? `Made ${whole(g.totalLoam)} loam${g.folds > 0 ? ' this fold' : ''}. [Multiplies sap by ${format(d.loamBed, 2)}.]`
       : 'No loam yet.');
     const need = grove.BAL.loamNeedsSeeds;
     let missing = '';
@@ -352,7 +354,7 @@ export function buildGrove(game) {
     else if (g.totalSeeds.lt(need)) missing = `Need ${whole(need)} seeds gathered since last fire. You have ${whole(g.totalSeeds)}.`;
     const ready = d.canFire && d.loamGain.gte(1);
     fireBox.set({
-      text: ['Resets the forest, seeds and Seed upgrades.', `Settling for ${formatTime(g.fireTime)}. Multiplies loam gain by ${format(d.settle, 2)}.`, missing],
+      text: ['Resets the forest, seeds and Seed upgrades.', `Settling for ${formatTime(g.fireTime)}. [Multiplies loam gain by ${format(d.settle, 2)}.]`, missing],
       label: ready ? `Burn for ${whole(d.loamGain)} loam` : 'Burn',
       ready,
     });

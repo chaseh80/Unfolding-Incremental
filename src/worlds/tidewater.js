@@ -6,9 +6,9 @@
 // for whichever half did less, so the whole world is about keeping the two in
 // step and deciding how long a tide should take.
 import { Decimal, D } from '../core/num.js';
-import { costAt, affordableLevel } from '../core/scaling.js';
+import { costAt, affordableLevel, LIMITS } from '../core/scaling.js';
 import { emit } from '../core/events.js';
-import { gather } from '../atlas.js';
+import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
 import { outsideMult, lightMult, passiveBoost } from './links.js';
 
 // ---------------------------------------------------------------------------
@@ -61,7 +61,7 @@ const FEED_FREE = { channel: 'cutter', pan: 'raker', pool: 'digger', moon: 'watc
 // A strandline is passed when a single tide leaves that much salt.
 export const STRANDLINES = [
   { id: 'wrack', salt: 25, name: 'The wrack line', text: "Unlocks the moon." },
-  { id: 'barnacle', salt: 80, name: 'Barnacle rocks', text: "Unlocks kelp. It grows every tide and multiplies salt." },
+  { id: 'barnacle', salt: 80, name: 'Barnacle rocks', text: "Unlocks kelp, which grows every tide and multiplies salt." },
   { id: 'slipway', salt: 600, name: 'The old slipway', text: "Channels ×2." },
   { id: 'storm', salt: 8000, name: 'Storm beach', text: "Unlocks storms for driftwood." },
   { id: 'causeway', salt: 2e6, name: 'The causeway', text: "Each strandline passed this calm multiplies salt by 1.5." },
@@ -71,9 +71,9 @@ export const STRANDLINES = [
   { id: 'far', salt: 4e12, name: 'The far strandline', text: "Tidewater starts to shine." },
   // The reef expansion, bought with corona. These only count once it is owned.
   { id: 'reef', salt: 1e70, name: 'The reef edge', text: "Unlocks the reef, with 2 plots." },
-  { id: 'forest', salt: 1e76, name: 'The kelp forest', text: "Starlight doubles every 1.5 powers of ten of your best tide, instead of every 2." },
+  { id: 'forest', salt: 1e76, name: 'The kelp forest', text: "Starlight doubles every 1.5 powers of ten in your best tide instead of every 2." },
   { id: 'shelf', salt: 1e84, name: 'The shelf', text: "2 more reef plots." },
-  { id: 'hole', salt: 1e92, name: 'The blue hole', text: "Starlight doubles every power of ten." },
+  { id: 'hole', salt: 1e92, name: 'The blue hole', text: "Starlight doubles every power of ten in your best tide." },
   { id: 'trench', salt: 1e102, name: 'The trench', text: "2 more reef plots." },
 ];
 /** How many strandlines there are without the expansion. */
@@ -100,7 +100,7 @@ export const DRIFT_UPGRADES = [
   { id: 'beds', cost: 20, name: 'Kelp beds', text: "Kelp power 1 → 1.5." },
   { id: 'cuts', cost: 150, name: 'Deep cuts', text: "Channels ×3." },
   { id: 'seawall', cost: 150, name: 'Sea wall', text: "Pools hold 8× as much." },
-  { id: 'holdfast', cost: 800, name: 'Holdfasts', text: "Storms only remove two thirds of your kelp." },
+  { id: 'holdfast', cost: 800, name: 'Holdfasts', text: "Storms leave a third of your kelp." },
   { id: 'flats', cost: 1500, name: 'Wide flats', text: "Salt pans ×3." },
   { id: 'pull', cost: 25000, name: 'A heavier moon', text: "Each moon level multiplies tides by 1.75 instead of 1.6." },
 ];
@@ -222,6 +222,12 @@ export function bestGate(fill, dry, pool, period) {
   return Math.max(BAL.minGate, Math.min(BAL.maxGate, gate));
 }
 
+/** How many powers of ten in the best tide double Tidewater's starlight. */
+export function shineDecades(state) {
+  const reached = linesFrom(state.tidewater.foldBestTide, lineCap(state));
+  return reached > LINE_INDEX.hole ? 1 : reached > LINE_INDEX.forest ? 1.5 : BAL.shineDecades;
+}
+
 export function calc(state) {
   const t = state.tidewater;
   const U = t.driftUp;
@@ -240,7 +246,7 @@ export function calc(state) {
   let dry = D(1 + t.feeds.pan * BAL.panDry).mul(moon);
   if (passed('seal')) dry = dry.mul(3);
   if (U.flats) dry = dry.mul(3);
-  const sun = N.r_sun ? Math.max(1, Math.pow(state.cinder.foldBest / 1000, 2)) : 1;
+  const sun = N.r_sun ? nodeWorth(state, 'r_sun') : 1;
   dry = dry.mul(sun);
 
   let pool = D(BAL.basePool).mul(Decimal.pow(BAL.poolMult, t.feeds.pool));
@@ -256,10 +262,10 @@ export function calc(state) {
   const brain = reefMult(state, 'brain');
   let strength = D(kelp).mul(driftBed).mul(lineMult).mul(brain);
   if (U.groynes) strength = strength.mul(3);
-  if (N.t_star) strength = strength.mul(state.atlas.total.add(1));
-  if (N.r_timber) strength = strength.mul(Math.pow(1 + state.grove.foldBestTrees.add(1).log10().toNumber(), 2));
-  if (N.r_works) strength = strength.mul(1 + state.clockwork.foldBestRate.add(1).log10().toNumber());
-  if (N.r_crystal) strength = strength.mul(1 + state.hollow.foldBestCrystal.add(1).log10().toNumber());
+  if (N.t_star) strength = strength.mul(nodeWorth(state, 't_star'));
+  if (N.r_timber) strength = strength.mul(nodeWorth(state, 'r_timber'));
+  if (N.r_works) strength = strength.mul(nodeWorth(state, 'r_works'));
+  if (N.r_crystal) strength = strength.mul(nodeWorth(state, 'r_crystal'));
   strength = strength.mul(outsideMult(state, 'tidewater'));
 
   const high = t.gate * t.period;
@@ -278,9 +284,7 @@ export function calc(state) {
   const far = STRANDLINES[LINE_INDEX.far].salt;
   let shine = 0;
   if (t.foldBestTide.gte(far)) {
-    const reached = linesFrom(t.foldBestTide, lineCap(state));
-    const decades = reached > LINE_INDEX.hole ? 1 : reached > LINE_INDEX.forest ? 1.5 : BAL.shineDecades;
-    shine = BAL.shineBase * Math.pow(2, t.foldBestTide.div(far).log10().toNumber() / decades) * (N.t_bright ? 3 : 1) * lightMult(state) * reefMult(state, 'fan');
+    shine = BAL.shineBase * Math.pow(2, t.foldBestTide.div(far).log10().toNumber() / shineDecades(state)) * (N.t_bright ? 3 : 1) * lightMult(state) * reefMult(state, 'fan');
   }
 
   return {
@@ -416,12 +420,13 @@ export function fold(state) {
 // Time passing
 // ---------------------------------------------------------------------------
 
-function endTide(state, d) {
+/** `count` is how many tides alike have just passed. */
+function endTide(state, d, count = 1) {
   const t = state.tidewater;
-  t.tides += 1;
-  if (t.seen.kelp) t.kelp += 1;
+  t.tides += count;
+  if (t.seen.kelp) t.kelp += count;
   const plots = reefPlots(state);
-  for (let i = 0; i < plots; i++) if (t.reef[i]) t.reefAge[i] += 1;
+  for (let i = 0; i < plots; i++) if (t.reef[i]) t.reefAge[i] += count;
   t.lastTide = t.tideSalt;
   if (t.tideSalt.gt(t.bestTide)) t.bestTide = t.tideSalt;
   if (t.tideSalt.gt(t.foldBestTide)) t.foldBestTide = t.tideSalt;
@@ -465,6 +470,8 @@ export function tick(state, dt) {
   let d = calc(state);
   let remaining = dt;
   let guard = 0;
+  // On a long step, one tide stands in for a run of tides just like it.
+  const batch = Math.floor(dt / t.period / LIMITS.pieces);
   while (remaining > 1e-9 && guard++ < 100000) {
     const high = t.gate * t.period;
     const inHigh = t.phase < high - 1e-9;
@@ -483,7 +490,14 @@ export function tick(state, dt) {
     t.phase += step;
     remaining -= step;
     if (t.phase >= t.period - 1e-9) {
-      endTide(state, d);
+      const alike = t.period === t.nextPeriod && t.tides > 0 ? Math.min(batch, Math.floor(remaining / t.period)) : 0;
+      if (alike > 0) {
+        const salt = t.tideSalt.mul(alike);
+        t.salt = t.salt.add(salt);
+        t.calmSalt = t.calmSalt.add(salt);
+        remaining -= alike * t.period;
+      }
+      endTide(state, d, 1 + alike);
       d = calc(state);
     }
   }
@@ -497,5 +511,5 @@ export function tick(state, dt) {
     t.driftwood = t.driftwood.add(washed);
     t.totalDriftwood = t.totalDriftwood.add(washed);
   }
-  if (d.shine > 0) t.pending = t.pending.add(d.shine * dt / 60);
+  if (d.shine > 0) shineOn(state, 'tidewater', d.shine, dt);
 }

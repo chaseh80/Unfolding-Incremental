@@ -1,6 +1,6 @@
 # Plan: Nova, the layer above Eclipse
 
-Draft of 2026-11-17, written while Chase plays the current build. **Prototype built the same day (v0.15)**: the reset, stardust with its tail, the 18-star tree as drawn below, the five stardust upgrades and Clear skies, the sky on the Observatory page, the Nova tab and the white-out. Every number is untuned and nothing has been measured; the next step is recording a full run to the first Nova for each stand-in. The parts agreed on 2026-11-15 are in `CLAUDE.md` under "Plan for the next layer"; this file fills in the rest. Every number is a starting guess, to be set by the simulator. The questions for Chase are at the end.
+Draft of 2026-11-17, written while Chase plays the current build. **Prototype built the same day (v0.15)**: the reset, stardust with its tail, the 18-star tree as drawn below, the five stardust upgrades and Clear skies, the sky on the Observatory page, the Nova tab and the white-out. **Measured and tuned on 2026-12-21 (v0.17)**: see "Measured" below, which replaces the guesses in this draft. "Next" at the end is what to build now. The parts agreed on 2026-11-15 are in `CLAUDE.md` under "Plan for the next layer"; this file fills in the rest. Every number is a starting guess, to be set by the simulator. The questions for Chase are at the end.
 
 ## The reset
 
@@ -70,7 +70,7 @@ Twenty nodes, as `CLAUDE.md` says: one cluster, one keystone, enough to measure 
 Middle of the sky (all worlds):
 
 1. Travel ×4: every world runs 1.03× faster each (×1.13 together).
-2. Notable **First light**: every Nova starts with Totality bought.
+2. Notable **First light**: every Nova starts with Totality bought. (Changed 2026-12-21: Totality comes with every Nova, and First light gives Dawn side.)
 3. Travel ×2: Atlas upgrades cost 2× less each.
 4. Notable **Old maps**: the Cartographer is free and owned from the start of every Nova.
 
@@ -142,3 +142,42 @@ Prices are set once the first Nova's stardust is measured. Remnant is speed, whi
 3. **Is stardust spent on nodes at a rising price all right?** The alternative is points earned at stardust milestones, as Path of Exile levels work.
 4. **Are starting gifts like First light and Old maps all right?** These are nodes that give you an upgrade from the start of a Nova. They are FE000000-style, and they cut the most tedious part of a full wipe.
 5. **Starlight still has no sink that never runs out** (rule 12). Should it get one in this slice, for example a repeatable Atlas upgrade, or wait?
+
+## Measured (2026-12-21)
+
+From `node sim/nova.js`. Time to 30 stars:
+
+| Run | Every few seconds | Every half hour |
+|---|---|---|
+| First run | 2d 16h | 9d 9h |
+| Second, nothing bought | 1d 5h | 7d 11h |
+| Second, all speed | 17h | 5d 17h |
+| Second, stardust upgrades | 19h 45m | 8d 20h |
+| Second, telescopes | 1d 0h | 7d 11h |
+| Second, Atlas path | 22h 45m | 8d 2h |
+| Second, First charge | 21h 45m | 7d 2h |
+| Second, spread thin | 21h 45m | 5d 20h |
+
+The attentive player's Novas here paid 17 stardust (it reached 33 stars before the check saw 30); the other player's paid 10 to 12. Star counts are checked every 15 minutes (half an hour for the second player). Staying to 38 stars takes the attentive player 4 to 5 hours more a run (22h all speed) for about three times the stardust, so staying is the better deal.
+
+What was changed because of it:
+
+- **Totality comes with every Nova.** As a tree star it was the only choice: with it the second run was 2.9× faster, without it 1.2 to 1.4×. First light now gives Dawn side.
+- **A star that gives a corona upgrade gives it at once.** It used to arrive only at the next Nova, a whole run after it was paid for.
+
+What it says about the layer:
+
+- For the attentive player the second run is on target: 2.7× to 3.9× faster, whatever is bought.
+- **For the player who looks in every half hour it is not: 1.1× to 1.65×.** World speed barely helps, because that player waits on their own visits: most of the run is the stretch from the first Eclipse to the Star forge, where every world is still rebuilt by hand.
+- Leaving at 30 stars again and again does little: the third run is 1.0 to 1.4× faster than the second. Eighteen stars and five upgrades run out of things worth wanting. The layer needs somewhere to go, which is the new worlds.
+
+## Next
+
+**1. Stars that play the old worlds (needs Chase's yes, rule 4).** After a Nova the six worlds are old content. One notable above each constellation makes that world do its hand resets by itself: Cinder burns down, Tidewater storms, Grove falls, Clockwork rewinds, Hollow collapses, Stormfront passes, each at a multiple the player sets, as the Bookbinder already does for folds. The dial in each world stays manual. This fills the four empty constellations and is aimed at the 1.1× to 1.65× above.
+
+**2. The first new world, as a region of the sky.** A path of about eight stars leaves the top of the middle and ends in one large star that opens the world. A player reaches it on the second or third Nova. It comes after Stormfront in the order, has its own constellation (so there are more than 48 stars, and stardust has somewhere to climb), and hands something back to older worlds. Two candidates:
+
+- **Orrery** (recommended). Bodies on circular tracks around a lamp. You set how long each takes to go round. When bodies line up they pay, by how many are in line and how rarely that happens: short matching periods line up all the time for little, awkward ones line up seldom for a great deal. Resets fling the bodies off and leave new ones with new properties. The hand control is the periods. No other world is about timing several things against each other. It ties back by putting an older world on a track: while that body is in line, that world runs faster. (Clockwork has a part called the Orrery complication; one of the two needs another name.)
+- **Loom**. Threads from the older worlds, woven a row at a time into cloth. Which thread goes next to which decides what the cloth is worth. Cutting the cloth is the reset. It leans on older worlds more, but choosing neighbours is already what Clockwork's train and Hollow's lattice are about.
+
+**3. More of the tree around it**, with a second keystone. Test with new builds in `sim/nova.js`.

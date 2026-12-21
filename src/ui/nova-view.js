@@ -50,7 +50,7 @@ export function buildNova(game) {
     if (!nova.ready(s)) return;
     confirmBox({
       title: 'Nova?',
-      body: `Resets everything: every world, the Atlas, corona and all it bought, and the Observatory. You get ${whole(nova.gain(s))} stardust. Stardust, the sky and what stardust buys are never lost.`,
+      body: `Resets every world, the Atlas, Eclipse and the Observatory. You get ${whole(nova.gain(s))} stardust. Everything bought with stardust is kept.`,
       yes: 'Nova',
       onYes: () => game.nova(),
     });
@@ -65,12 +65,13 @@ export function buildNova(game) {
   const sc = makeScene('nv-scene', novaSvg());
   const burst = sc.q('#nv-burst');
   const core = sc.q('#nv-core');
-  const main = mainBar('nv', tryNova, 'N');
+  const main = mainBar('nv', tryNova);
   sc.el.append(main.el);
 
   const starsText = h('p', { class: 'desc' });
   const timeText = h('p', { class: 'note' });
-  const box = h('div', { class: 'box' }, starsText, timeText);
+  const giftText = h('p', { class: 'desc' });
+  const box = h('div', { class: 'box' }, starsText, giftText, timeText);
 
   // Stardust upgrades: tiles, kept for good.
   const ups = nova.UPGRADES.map((u) => {
@@ -80,7 +81,7 @@ export function buildNova(game) {
       h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text), level, price);
     return { u, el, price, level };
   });
-  const upGroup = h('div', { class: 'group' }, h('h3', {}, 'Kept for good'), h('div', { class: 'grid' }, ups.map((k) => k.el)));
+  const upGroup = h('div', { class: 'group' }, h('h3', {}, 'Stardust upgrades'), h('div', { class: 'grid' }, ups.map((k) => k.el)));
 
   const el = h('section', { class: 'nv', 'data-world': 'nova' }, strip,
     h('div', { class: 'panel' }, sc.el, box, upGroup));
@@ -104,8 +105,9 @@ export function buildNova(game) {
     const depth = nova.depth(s);
     let line = `${stars} stars charted this run.`;
     if (ready) line += ` Stardust ×${nova.BAL.dustGrowth} for each star past ${nova.BAL.opensAt}.`;
-    if (depth > stars) line += ` Corona found since the last star counts as ${(depth - stars).toFixed(1)} more.`;
+    if (depth > stars) line += ` Corona found since the last star counts as ${(depth - stars).toFixed(1)} more stars.`;
     setText(starsText, line);
+    setText(giftText, n.count > 0 ? 'You always own Totality.' : 'After your first Nova, you always own Totality.');
     let times = `This Nova: ${formatTime(n.time)}.`;
     if (n.count > 0) times += ` Last: ${formatTime(n.lastTime)}.`;
     setText(timeText, times);

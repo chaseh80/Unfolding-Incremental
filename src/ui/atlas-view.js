@@ -1,13 +1,13 @@
 // The Atlas: where worlds are folded and starlight is spent.
 // A star chart with a node for each world. A world that shines lights up, and
 // its fold button sits under it. Look is in css/worlds/atlas.css.
-import { h, setText, setShown, setClass, setDisabled, confirmBox } from './dom.js';
-import { format, formatDown, formatInt, formatTemp } from '../core/num.js';
+import { h, setText, setGlow, setShown, setClass, setDisabled, confirmBox } from './dom.js';
+import { format, formatMult, formatDown, formatInt, formatTemp } from '../core/num.js';
 import * as atlas from '../atlas.js';
 import * as ecl from '../eclipse.js';
 import * as nova from '../nova.js';
 import { paceMult } from '../worlds/links.js';
-import { real, subTabs } from './parts.js';
+import { subTabs, softTag } from './parts.js';
 import { showSvg, rng, makeScene, WORLD_COLOUR as COLOUR } from './scene.js';
 import * as cinder from '../worlds/cinder.js';
 import * as tw from '../worlds/tidewater.js';
@@ -57,17 +57,17 @@ export function buildAtlas(game) {
 
   const WORLDS = [
     { id: 'cinder', name: 'Cinder', mod: cinder, open: () => true,
-      rule: `Shines at ${formatTemp(cinder.BAL.endTemp)}. Doubles every ${cinder.BAL.shineStep}°C past that.` },
+      rule: () => `Shines at ${formatTemp(cinder.BAL.endTemp)}. Doubles every ${cinder.shineStep(S())}°C past that.` },
     { id: 'tidewater', name: 'Tidewater', mod: tw, open: (s) => atlas.has(s, 'tidewater'),
-      rule: 'Shines at the last strandline. Doubles every 100× best tide.' },
+      rule: () => `Shines at The far strandline. Doubles every ${whole(Math.pow(10, tw.shineDecades(S())))}× best tide.` },
     { id: 'grove', name: 'Grove', mod: grove, open: (s) => atlas.has(s, 'grove'),
-      rule: 'Shines at the last stand. Doubles every 1,000× forest size.' },
+      rule: () => 'Shines at The wood beyond the wood. Doubles every 1,000× forest size.' },
     { id: 'clockwork', name: 'Clockwork', mod: cw, open: (s) => atlas.has(s, 'clockwork'),
-      rule: 'Shines at Midnight. Doubles every 1,000× ticks per second.' },
+      rule: () => 'Shines at Midnight. Doubles every 1,000× ticks per second.' },
     { id: 'hollow', name: 'Hollow', mod: hollow, open: (s) => atlas.has(s, 'hollow'),
-      rule: 'Shines at the last chamber. Doubles every 1,000× best crystal.' },
+      rule: () => 'Shines at The heart. Doubles every 1,000× best crystal.' },
     { id: 'stormfront', name: 'Stormfront', mod: sf, open: (s) => atlas.has(s, 'stormfront'),
-      rule: 'Shines at the last peal. Doubles every 1,000× biggest strike.' },
+      rule: () => 'Shines at The eye. Doubles every 1,000× biggest strike.' },
   ];
 
   function tryFold(world) {
@@ -76,7 +76,7 @@ export function buildAtlas(game) {
     if (w.folds === 0) {
       confirmBox({
         title: `Fold ${world.name}?`,
-        body: `Resets ${world.name} completely. You get ${whole(w.pending)} starlight. Starlight and Atlas upgrades are never lost.`,
+        body: `Resets ${world.name} completely. You get ${whole(w.pending)} starlight. Atlas upgrades are kept.`,
         yes: 'Fold',
         onYes: () => world.mod.fold(S()),
       });
@@ -101,10 +101,11 @@ export function buildAtlas(game) {
 
   const cols = WORLDS.map((world) => {
     const rate = h('span', { class: 'rate' });
+    const soft = softTag();
     const got = h('span', { class: 'got' });
     const btn = h('button', { class: 'act primary', onclick: () => tryFold(world) });
-    const el = h('div', { class: 'atl-col', style: `--c: ${COLOUR[world.id]}` }, h('b', {}, world.name), rate, got, btn);
-    return { world, el, rate, got, btn, node: sc.q('#atl-node-' + world.id), unseen: sc.q('#atl-unseen-' + world.id) };
+    const el = h('div', { class: 'atl-col', style: `--c: ${COLOUR[world.id]}` }, h('b', {}, world.name), rate, soft, got, btn);
+    return { world, el, rate, soft, got, btn, node: sc.q('#atl-node-' + world.id), unseen: sc.q('#atl-unseen-' + world.id) };
   });
   scene.append(h('div', { class: 'atl-cols' }, cols.map((c) => c.el)));
 
@@ -124,13 +125,14 @@ export function buildAtlas(game) {
   });
   const autoBox = h('div', { class: 'box' }, h('h3', {}, 'Automation'), autoBuyRow, autoFoldRow,
     h('div', { class: 'atl-autos' }, worldAutos.map((a) => a.el)),
-    h('p', { class: 'note' }, 'Never folds a world for less than its Starlit upgrade costs. Each world can be left out.'));
+    h('p', { class: 'note' }, 'Never folds a world for less than its Starlit upgrade costs.'));
 
   // --- How each world shines -------------------------------------------------
 
   const ruleRows = WORLDS.map((world) => {
-    const tr = h('tr', { style: `--c: ${COLOUR[world.id]}` }, h('td', {}, world.name), h('td', {}, world.rule));
-    return { world, tr };
+    const text = h('td');
+    const tr = h('tr', { style: `--c: ${COLOUR[world.id]}` }, h('td', {}, world.name), text);
+    return { world, tr, text };
   });
   const rulesBox = h('div', { class: 'box' }, h('h3', {}, 'Shining'),
     h('p', { class: 'desc' }, 'A world that shines gathers starlight. Folding a world collects it and resets that world only.'),
@@ -138,12 +140,16 @@ export function buildAtlas(game) {
 
   // --- Upgrades --------------------------------------------------------------
 
+  // Weather system counts worlds, which Stormfront knows how to do.
+  const nodeWorth = (s, id) => (id === 'r_front' ? Math.pow(sf.BAL.frontMult, sf.shiningWorlds(s)) : atlas.worth(s, id));
+
   const groups = atlas.GROUPS.map((g) => {
     const nodes = atlas.NODES.filter((n) => n.group === g.id).map((n) => {
       const cost = h('span', { class: 'cost' });
+      const now = h('span', { class: 'now' });
       const el = h('button', { class: 'upgrade', onclick: () => atlas.buy(S(), n.id) },
-        h('span', { class: 'name' }, n.name), h('span', { class: 'text' }, n.text), cost);
-      return { n, el, cost };
+        h('span', { class: 'name' }, n.name), h('span', { class: 'text' }, n.text), now, cost);
+      return { n, el, cost, now };
     });
     const el = h('div', { class: 'group', 'data-g': g.id },
       h('h3', {}, g.name), g.text ? h('p', { class: 'desc' }, g.text) : null,
@@ -163,12 +169,13 @@ export function buildAtlas(game) {
   const clearCost = h('span', { class: 'cost' });
   const clearCard = h('button', { class: 'upgrade', onclick: () => nova.buyClear(S()) },
     h('span', { class: 'name' }, 'Clear skies'), clearText, clearCost);
-  const clearGroup = h('div', { class: 'group' }, h('h3', {}, 'Again and again'), h('div', { class: 'grid' }, clearCard));
+  const clearGroup = h('div', { class: 'group' }, h('h3', {}, 'Repeatable'), h('div', { class: 'grid' }, clearCard));
 
   const mainPanel = h('div', { class: 'panel' }, scene, autoBox, rulesBox, general.map((g) => g.el), clearGroup);
   const worldTabs = WORLDS.map((world) => {
     const group = groups.find((g) => g.g.id === world.id);
-    return { id: world.id, label: world.name, world, group, panel: h('div', { class: 'panel' }, h('p', { class: 'desc' }, world.rule), group.el) };
+    const rule = h('p', { class: 'desc' });
+    return { id: world.id, label: world.name, world, group, rule, panel: h('div', { class: 'panel' }, rule, group.el) };
   });
   const tabs = subTabs([
     { id: 'main', label: 'Atlas', panel: mainPanel },
@@ -205,13 +212,20 @@ export function buildAtlas(game) {
       showSvg(c.unseen, !open);
       setShown(c.el, open);
       setShown(ruleRows[i].tr, open);
+      if (open) {
+        const rule = c.world.rule();
+        setText(ruleRows[i].text, rule);
+        setText(worldTabs[i].rule, rule);
+      }
       const auto = worldAutos[i];
       if (!open) { setShown(auto.el, false); return; }
       const w = s[c.world.id];
       const d = c.world.mod.calc(s);
       const shining = d.shine > 0;
       setClass(c.node, 'shining', shining);
-      setText(c.rate, shining ? `${format(real(d.shine, paceMult(s, c.world.id)), 2)} a minute` : 'Not shining');
+      const now = atlas.shineRate(d.shine, w.pending, paceMult(s, c.world.id));
+      setText(c.rate, shining ? `${format(now.rate, 2)} a minute` : 'Not shining');
+      setShown(c.soft, now.soft);
       setText(c.got, `${formatDown(w.pending)} gathered`);
       const ready = w.pending.gte(1);
       setText(c.btn, ready ? `Fold for ${whole(w.pending)}` : 'Fold');
@@ -228,11 +242,14 @@ export function buildAtlas(game) {
     for (const g of groups) {
       let any = false;
       for (const k of g.nodes) {
-        const visible = atlas.available(s, k.n);
         const has = atlas.has(s, k.n.id);
+        const visible = has || atlas.available(s, k.n);
         const can = visible && !has && a.starlight.gte(atlas.costOf(s, k.n));
         setShown(k.el, visible);
         any = any || visible;
+        const worth = visible ? nodeWorth(s, k.n.id) : null;
+        setShown(k.now, worth !== null);
+        if (worth !== null) setGlow(k.now, `[Now ${formatMult(worth)}]`);
         setClass(k.el, 'owned', has);
         setClass(k.el, 'can', can);
         setClass(k.el, 'cant', !has && !can);
@@ -246,7 +263,7 @@ export function buildAtlas(game) {
     setShown(clearGroup, clear);
     if (clear) {
       const cost = nova.clearCost(s);
-      setText(clearText, `Sightings ×${nova.BAL.clearMult} for each level. Level ${a.clear || 0}. Lost at an Eclipse.`);
+      setText(clearText, `Sightings ×${nova.BAL.clearMult} per level. Resets at an Eclipse. Level ${a.clear || 0}.`);
       setText(clearCost, `${whole(cost)} starlight`);
       setClass(clearCard, 'can', a.starlight.gte(cost));
       setClass(clearCard, 'cant', a.starlight.lt(cost));

@@ -11,7 +11,7 @@ Six worlds are playable:
 - **Hollow**: a crystal lattice. Crystal buys facets, facets buy nodes, and you can only start down one of three columns, so every build gives something up. Changing it means dissolving the lot. One column is made of seams that get stronger the further the older worlds have been pushed. Resets for Geodes. The lattice is never automated.
 - **Stormfront**: a cloud that builds charge. A strike is worth charge × tension, and tension grows the longer the cloud is held. Strikes at the ground pay thunder and soon happen by themselves. Strikes aimed at the mast or at an older world pay nothing, but leave a lasting bonus there, and they overcharge: tension keeps building for as long as you hold. Resets for Fulgurite. Aiming, and letting an aimed strike go, are never automated.
 
-A world that has been pushed far enough starts to shine. Folding it in the **Atlas** gathers its starlight and resets that one world. Starlight buys new worlds, automation, and routes between worlds.
+A world that has been pushed far enough starts to shine. Folding it in the **Atlas** gathers its starlight and resets that one world. Starlight is **soft capped**: a world holds one real hour's worth at its present rate at full speed, and past that the time counts as its cube root (8 hours pay like 2.8, a day like 4.1, 20 days like 11.3). Going deeper raises the rate and lifts the cap with it. Starlight buys new worlds, automation, and routes between worlds.
 
 Above the Atlas is **Eclipse**. Once every world is shining at the same time, the whole atlas can be eclipsed: every world, all starlight and every Atlas upgrade reset, and you get corona. The game is then played again in the same order, one world unlocking after another, with whatever corona has bought.
 
@@ -42,12 +42,12 @@ Beside Eclipse is the **Observatory**, which opens with the first expansion. Eve
 
 With charges the expansions come sooner (the last about 2d 16h in for an attentive player), and with every expansion owned the stand-in plays hour-long runs: each one reaches the deepest stars' requirements and pays about 7,800 corona towards Aperture. Charting all 48 stars takes about 17 hours past the last expansion, about 3d 9h in all. The player who looks in every half hour buys the last expansion about 9d 0h in and has 33 stars a day later. Its runs last up to an hour and a half and stop short of what the sixth to eighth stars need (Clockwork reaches 1e163 ticks a second against 1e174 for its sixth), so it has to leave a run going for many hours to finish; how long that takes in all has not been measured.
 
-Above Eclipse is **Nova** (a first prototype; its numbers are guesses, not tuned). It opens at 30 stars charted. A Nova resets everything below it, every world, the Atlas, corona and everything it bought, and the Observatory's sightings, stars, lenses and instruments, and the game starts again at Cinder. It pays **stardust**: 10 × 1.2 for each star past 30, rounded down (10 at 30 stars, 42 at 38, 266 at 48). Once all 48 are charted, each doubling of the corona found in total after the 48th star counts as one more star. Nothing multiplies stardust.
+Above Eclipse is **Nova** (a first version: the reset, a small tree and five upgrades; see the pacing below). It opens at 30 stars charted. A Nova resets everything below it, every world, the Atlas, corona and everything it bought, and the Observatory's sightings, stars, lenses and instruments, and the game starts again at Cinder, with Totality owned. It pays **stardust**: 10 × 1.2 for each star past 30, rounded down (10 at 30 stars, 42 at 38, 266 at 48). Once all 48 are charted, each doubling of the corona found in total after the 48th star counts as one more star. Nothing multiplies stardust.
 
-- Stardust buys **stars in the sky** above the Observatory's constellations, a tree drawn bottom to top (`src/sky.js`). The six constellations are its roots; a star can be taken if it touches a root or a star already taken, and each costs more than the last (1, 1, 2, 2, 3, 3…). The first sky has 18 stars: four ×1.03 speed, two Atlas ×2 cheaper, four telescopes ×1.1, First light (every Nova starts with Totality), Old maps (every Nova starts with the Cartographer), Star memory (the first star of each constellation needs no sightings), Wide field (unwatched worlds gather a tenth of the sightings), the keystone Fixed stars (sightings ×10, a moved telescope stays put for an hour), Banked fire (burning down keeps half the embers' building time), Lightning rod (ground strikes count for the mast), and Further out (×1.05 speed, again and again). The tree can be refunded at the next Nova.
+- Stardust buys **stars in the sky** above the Observatory's constellations, a tree drawn bottom to top (`src/sky.js`). The six constellations are its roots; a star can be taken if it touches a root or a star already taken, and each costs more than the last (1, 1, 2, 2, 3, 3…). The first sky has 18 stars: four ×1.03 speed, two Atlas ×2 cheaper, four telescopes ×1.1, First light (Dawn side is always owned), Old maps (the Cartographer is always owned), Star memory (the first star of each constellation needs no sightings), Wide field (unwatched worlds gather a tenth of the sightings), the keystone Fixed stars (sightings ×10, a moved telescope stays put for an hour), Banked fire (burning down keeps half the embers' building time), Lightning rod (ground strikes count for the mast), and Further out (×1.05 speed, again and again). The tree can be refunded at the next Nova.
 - Stardust also buys upgrades **kept for good**: Clear skies (opens a starlight upgrade in the Atlas, sightings ×1.25 a level, lost at an Eclipse), First charge, Remembered lenses, and two that never run out, Nebula (telescopes ×1.2) and Remnant (×1.05 speed).
 
-The first Nova and the run after it have not been measured.
+A corona upgrade the tree gives arrives the moment its star is taken, and again at the start of every later run. How long the runs take is under Current pacing.
 
 The Options page keeps **splits**: the time played when each milestone was first reached (first burn, each world opening, its first reset and first shine, the Eclipse purchases and expansions, star counts, the first Nova), and after a Nova the same list for the current run set against the last one. Copy splits puts them on the clipboard as text. Pressing N on any tab writes a note into the splits, stamped with the time played and the last milestone reached; notes are listed under the table and copied with it. Milestones a save had reached before splits existed show as "before splits".
 
@@ -67,8 +67,9 @@ Then open http://localhost:8321.
 
 - `src/game.js`, `src/atlas.js`, `src/eclipse.js`, `src/observatory.js`, `src/worlds/`: the whole game with no page attached. Each world's tunable numbers sit in one `BAL` block at the top of its file.
 - `src/ui/`: the page and saving. `parts.js` has the pieces every world uses.
+- `src/ui/pictures.js`: the small pictures in the Embers, Kelp and Age boxes, which grow with their number.
 - `src/core/`: big numbers, cost curves, saves.
-- `vendor/break_eternity.esm.js`: [break_eternity.js](https://github.com/Patashu/break_eternity.js) 2.2.1 (MIT), for numbers past 1e308.
+- `vendor/break_eternity.esm.js`: [break_eternity.js](https://github.com/Patashu/break_eternity.js) 2.2.1 (MIT), for numbers past 1e308. Changed here for speed, results identical: the constructor sets its fields directly, and `add`, `mul`, `div` and `cmp` have short paths for the common cases. The changes are marked `(Manifold)`; put them back if the library is ever updated.
 - `sim/`: the balancing tools below.
 
 ## Writing text for the game
@@ -123,7 +124,7 @@ node sim/sequence.js --after 2
 
 plays on from the saved point until every expansion is bought, buying the way the stand-in player does, and prints how long each took after the one before. This is the test for how the expansions sit together. `eclipse.expansionCosts=5,30,2400,3600,5000,7500` tries other prices. `node sim/checkpoint.js` also prints the times up to the reef.
 
-There are two stand-in players. The usual one acts every few seconds. Add `--afk` to `checkpoint.js` and `sequence.js` for one who looks in every half hour: it has its own saved point (`sim/out/checkpoint-late-afk.json`), and on each look it eclipses once the run's corona per hour has started to fall. It buys the Cartographer and Keepsakes before any speed, and leaves the Bookbinder switched off until it owns Umbra. Its whole-game run takes about ten minutes to simulate. `sequence.js` also takes `--no-fold`, `--no-atlas` and `--fold-at 10` to compare the automatic folder and buyer.
+There are two stand-in players. The usual one acts every few seconds. Add `--afk` to `checkpoint.js` and `sequence.js` for one who looks in every half hour: it has its own saved point (`sim/out/checkpoint-late-afk.json`), and on each look it eclipses once the run's corona per hour has started to fall. It buys the Cartographer and Keepsakes before any speed, and leaves the Bookbinder switched off until it owns Umbra. `sequence.js` also takes `--no-fold`, `--no-atlas` and `--fold-at 10` to compare the automatic folder and buyer.
 
 ```bash
 node sim/away.js build
@@ -137,7 +138,16 @@ node sim/trace.js
 node sim/stargaze.js rate=0.0005
 ```
 
-are for the Observatory. It changes no world, so there is no need to play the worlds again to tune it. The first line records, minute by minute, how far each world gets and how much corona is spare, from the saved late point to sixteen hours past the last expansion, and prints how many stars the stand-in had really charted by the end (`sim/out/trace.json`; several minutes, `--afk` for the other player). The second replays the Observatory against that record in a few seconds and prints when each star was charted and each lens and instrument bought; any number in the Observatory's `BAL` can be tried on the command line. The record starts a few hours after the Observatory really opens. Charges change how far the worlds get and the record has them where the recorded player put them, so the replay is a guide and the recording's own star count is the check. A recording now takes about half an hour, because charged worlds run several times faster and the simulator's cost follows world speed. `sim/stargazer.js` is how both stand-in players use the Observatory: they buy a lens or an instrument only with ten times its price in hand, and move a telescope only for a star that would come twice as quickly.
+are for the Observatory. It changes no world, so there is no need to play the worlds again to tune it. The first line records, minute by minute, how far each world gets and how much corona is spare, from the saved late point to sixteen hours past the last expansion, and prints how many stars the stand-in had really charted by the end (`sim/out/trace.json`; several minutes, `--afk` for the other player). The second replays the Observatory against that record in a few seconds and prints when each star was charted and each lens and instrument bought; any number in the Observatory's `BAL` can be tried on the command line. The record starts a few hours after the Observatory really opens. Charges change how far the worlds get and the record has them where the recorded player put them, so the replay is a guide and the recording's own star count is the check. The simulator's cost follows world speed, so charged worlds are the slow part. `sim/stargazer.js` is how both stand-in players use the Observatory: they buy a lens or an instrument only with ten times its price in hand, and move a telescope only for a star that would come twice as quickly.
+
+```bash
+node sim/nova.js record
+node sim/nova.js
+```
+
+are for Nova. The first plays the whole game to 30 stars and saves it to `sim/out/checkpoint-nova.json` (under two minutes; about seven with `--afk`). The second takes a Nova from there with each of a few fixed ways to spend stardust (`BUILDS` in the file), plays each run back to 30 stars in its own process, and prints them side by side: about a minute and a half for all of them, seven to ten with `--afk`. `--only speed,none` picks builds, `--novas 2` plays two runs in a row, `--stars 38` leaves each run later, and `node sim/nova.js play speed` prints one build's splits.
+
+Speed: an attentive player's first 20 hours take about 7 seconds, and the whole game to 30 stars under two minutes. Grove and Tidewater work a long tick out in pieces, at most about 16 (`LIMITS.pieces` in `src/core/scaling.js`); without the cap a late tick was cut into hundreds, both here and when the game catches up on time away. Against no cap, late landmarks moved 0.0% in the middle and 1.3% at worst. To check a change is result-neutral, compare the end state of a run before and after.
 
 `?speed=20` runs the clock twenty times faster.
 
@@ -179,6 +189,10 @@ are for the Observatory. It changes no world, so there is no need to play the wo
 - A stand-in player must not react to a reset the way a formula does. Judged by the light of the moment, every world looked worthless right after an Eclipse, and the stand-in moved its telescopes each time and lost their focus. It now goes by the brighter of now and last Eclipse.
 - A layer whose currency runs out of uses dies, and a layer that ends on a wait is a wall. The Observatory first finished two days after the last corona purchase, with one run left going and nothing to decide. Giving its stars charges to hand back to Eclipse, and corona an upgrade that never runs out, turned that into hour-long runs with something bought after each.
 - Speed boosts multiply. Charges of ×2 and ×3 on four speed upgrades came to over a thousand times normal speed; they are ×1.5 and ×2 now.
+- A gift that only arrives at the next reset is worth nothing to the player who just bought it. First light first gave Totality from the next Nova on, which cost a whole run of waiting and made the measured second run look 2.3 times too slow.
+- When one choice makes every build without it half as fast, it is not a choice. Totality as a tree star was worth more than the rest of the tree together. It comes with the reset now, and the builds are within 1.5× of each other.
+- Check what a player who waits before a first reset can buy with the extra. Cinder's first fold gave 5 starlight at once and 40 after a quarter of an hour, and 40 bought Tidewater's own upgrades before Tidewater had been played: it then took 12 minutes instead of 1h 51m. The five Tidewater upgrades and Heat on the flats now appear once Tidewater has shone (`after` in `src/atlas.js`; it stops applying after the first Eclipse or Nova). Waiting still brings Grove sooner.
+- A currency paid by the minute pays for absence. Starlight did: 20 idle days near the start of Tidewater were worth 342,000, a hundred Groves. The soft cap (`softHours`, `softRoot` in `src/atlas.js`) brings that to about 8,400, and no absence measured opens more than the next world. It is counted in hours of the world's own rate so it scales by itself, and in real time: a cap in the world's sped-up time stalled a run after its second Eclipse. A hard cap was worse: at one hour it stalled a player who looks in three times a day. After the first Eclipse the soft cap is active about 5% of the time for the attentive player, so an upgrade that removes it would do nothing for them.
 - Tune effects first, then calibrate costs to time targets.
 - The calibrator suits currencies that flow in smoothly. Atlas costs are set by hand from the timeline.
 
@@ -218,7 +232,12 @@ For a player acting every few seconds:
 | Two hours past the last expansion | six Eclipses, worth 1,959 to 2,829 corona each |
 | With charges, the high sky | about 2d 16h in |
 | All 48 stars charted in the Observatory | about 17h later, about 3d 9h in all |
-| **Looking in every half hour:** first Eclipse | 3d 0h |
+| 30 stars, the first Nova | 2d 16h in |
+| The run after a Nova, back to 30 stars | 17h to 24h by what stardust bought (29h with nothing) |
+| The run after that | 16h to 21h |
+| Staying to 38 stars | 4 to 5 hours more a run, for about 3× the stardust |
+| **Looking in every half hour:** Tidewater shines, Grove opens | 16h 45m, 17h |
+| First Eclipse | 2d 23h |
 | Totality, all six 2-corona upgrades and the Star forge | 3d 10h later |
 | Bookbinder | 17h 30m later |
 | The reef | 10h 30m later |
@@ -228,6 +247,8 @@ For a player acting every few seconds:
 | The high sky | 7h 30m later, about 9d 11h in all |
 | The high sky, with charges | about 9d 0h in |
 | Stars charted a day later | 33 of 48; the rest need a run left going for many hours (not measured) |
+| 30 stars, the first Nova | 9d 9h in |
+| The run after a Nova, back to 30 stars | 5d 17h with all speed, 7d 11h with nothing |
 | One run pushed with every upgrade owned, forge and reef only | about 275 / 397 / 505 at 30 min / 1h / 2h |
 | The same with the old wood (Grove) | 399 / 596 / 1,036 at 30 min / 1h / 2h |
 | With the long case (Clockwork) instead | 326 / 772 / 1,023 |

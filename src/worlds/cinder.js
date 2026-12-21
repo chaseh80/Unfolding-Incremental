@@ -7,7 +7,7 @@
 import { Decimal, D } from '../core/num.js';
 import { costAt, affordableLevel } from '../core/scaling.js';
 import { emit } from '../core/events.js';
-import { gather } from '../atlas.js';
+import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
 import { outsideMult, lightMult, passiveBoost } from './links.js';
 
 // ---------------------------------------------------------------------------
@@ -221,6 +221,12 @@ export function feedUnlocked(c, id) {
   return id === 'kindling' || !!c.seen[id];
 }
 
+/** How many degrees double Cinder's starlight. */
+export function shineStep(state) {
+  const reached = pointsFromTemp(state.cinder.foldBest, pointCap(state));
+  return reached > IGN_INDEX.halo ? 200 : reached > IGN_INDEX.blue ? 350 : BAL.shineStep;
+}
+
 /** Everything the rest of the game wants to know about the fire right now. */
 export function calc(state) {
   const c = state.cinder;
@@ -267,11 +273,11 @@ export function calc(state) {
     rate = D(base).mul(bellowsMult).mul(ignitionMult).mul(ashBed).mul(glassHeat).mul(embers).mul(selfFeed);
     if (c.damper) rate = rate.mul(Math.pow(BAL.damperHeat, c.damper * (passed('carbon') ? 2 : 1)));
     if (A.banked) rate = rate.mul(3);
-    if (N.c_star) rate = rate.mul(state.atlas.total.add(1));
-    if (N.r_drift) rate = rate.mul(state.tidewater.totalDriftwood.add(1).sqrt());
-    if (N.r_timber) rate = rate.mul(Math.pow(1 + state.grove.foldBestTrees.add(1).log10().toNumber(), 2));
-    if (N.r_works) rate = rate.mul(1 + state.clockwork.foldBestRate.add(1).log10().toNumber());
-    if (N.r_crystal) rate = rate.mul(1 + state.hollow.foldBestCrystal.add(1).log10().toNumber());
+    if (N.c_star) rate = rate.mul(nodeWorth(state, 'c_star'));
+    if (N.r_drift) rate = rate.mul(nodeWorth(state, 'r_drift'));
+    if (N.r_timber) rate = rate.mul(nodeWorth(state, 'r_timber'));
+    if (N.r_works) rate = rate.mul(nodeWorth(state, 'r_works'));
+    if (N.r_crystal) rate = rate.mul(nodeWorth(state, 'r_crystal'));
     rate = rate.mul(outsideMult(state, 'cinder'));
     if (passed('logs')) rate = rate.mul(2);
     if (G.lens) rate = rate.mul(BAL.lensMult);
@@ -302,9 +308,7 @@ export function calc(state) {
   // Starlight
   let shine = 0;
   if (c.foldBest >= BAL.endTemp) {
-    const reached = pointsFromTemp(c.foldBest, pointCap(state));
-    const step = reached > IGN_INDEX.halo ? 200 : reached > IGN_INDEX.blue ? 350 : BAL.shineStep;
-    shine = Math.pow(2, (c.foldBest - BAL.endTemp) / step) * (N.c_bright ? 3 : 1) * lightMult(state);
+    shine = Math.pow(2, (c.foldBest - BAL.endTemp) / shineStep(state)) * (N.c_bright ? 3 : 1) * lightMult(state);
   }
 
   return {
@@ -495,7 +499,7 @@ export function tick(state, dt) {
 
   if (c.peakTemp > c.foldBest) c.foldBest = c.peakTemp;
   c.foldTime += dt;
-  if (d.shine > 0) c.pending = c.pending.add(d.shine * dt / 60);
+  if (d.shine > 0) shineOn(state, 'cinder', d.shine, dt);
 
   const N = state.atlas.nodes;
   if (N.c_keeper) {

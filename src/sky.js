@@ -30,15 +30,15 @@ export const NODES = [
   { id: 's3', x: 800, y: 460, kind: 'travel', links: ['s2'], effect: { pace: 1.03 } },
   { id: 's4', x: 800, y: 390, kind: 'travel', links: ['s3'], effect: { pace: 1.03 } },
   { id: 'first', x: 800, y: 310, kind: 'notable', name: 'First light', links: ['s4'], effect: { flag: 'firstLight' },
-    text: 'Every Nova starts with Totality bought.' },
+    text: 'You always own Dawn side.' },
   { id: 'further', x: 800, y: 215, kind: 'edge', name: 'Further out', links: ['first'], effect: { pace: 1.05 },
-    text: 'Every world runs 1.05× faster. Can be taken again and again.' },
+    text: 'Every world runs 1.05× faster. Repeatable.' },
 
   // Left of the middle: the Atlas.
   { id: 'a1', x: 690, y: 480, kind: 'travel', links: ['s2'], effect: { cheap: 2 } },
   { id: 'a2', x: 610, y: 410, kind: 'travel', links: ['a1'], effect: { cheap: 2 } },
   { id: 'maps', x: 540, y: 330, kind: 'notable', name: 'Old maps', links: ['a2'], effect: { flag: 'oldMaps' },
-    text: 'Every Nova starts with the Cartographer bought.' },
+    text: 'You always own Cartographer.' },
 
   // Right of the middle: the telescopes.
   { id: 't1', x: 910, y: 480, kind: 'travel', links: ['s2'], effect: { scope: 1.1 } },
@@ -48,13 +48,13 @@ export const NODES = [
   { id: 'memory', x: 1240, y: 210, kind: 'notable', name: 'Star memory', links: ['t4'], effect: { flag: 'starMemory' },
     text: 'The first star of each constellation needs no sightings, only the world shining.' },
   { id: 'wide', x: 990, y: 255, kind: 'notable', name: 'Wide field', links: ['t3'], effect: { flag: 'wideField' },
-    text: 'A world with no telescope on it still gathers sightings, a tenth as fast as with one.' },
+    text: 'Worlds with no telescope on them gather sightings at a tenth of the speed.' },
   { id: 'fixed', x: 1110, y: 140, kind: 'keystone', name: 'Fixed stars', links: ['wide', 'memory'], effect: { flag: 'fixedStars' },
-    text: 'Telescopes gather 10× as many sightings. A telescope that has been moved cannot be moved again for an hour.' },
+    text: "Sightings ×10. After you move a telescope, it can't be moved again for an hour." },
 
   // Above single constellations: one rule for one world.
   { id: 'banked', x: ROOT_X(0), y: 570, kind: 'notable', name: 'Banked fire', links: ['root:cinder'], effect: { flag: 'bankedFire' },
-    text: "Burning down keeps half of the embers' building time." },
+    text: "Burning down only halves the embers' building time." },
   { id: 'rod', x: ROOT_X(5), y: 570, kind: 'notable', name: 'Lightning rod', links: ['root:stormfront'], effect: { flag: 'lightningRod' },
     text: 'Strikes at the ground also count for the mast.' },
 ];

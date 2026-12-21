@@ -13,7 +13,7 @@
 import { Decimal, D } from '../core/num.js';
 import { costAt, affordableLevel } from '../core/scaling.js';
 import { emit } from '../core/events.js';
-import { gather } from '../atlas.js';
+import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
 import { outsideMult, lightMult, passiveBoost } from './links.js';
 import * as cinder from './cinder.js';
 import * as tidewater from './tidewater.js';
@@ -56,9 +56,9 @@ export const BAL = {
 };
 
 export const FEEDS = [
-  { id: 'updraft', name: 'Updraft', text: 'Charge ×2 each.' },
-  { id: 'anvil', name: 'Anvil', text: 'Breaking point +5 seconds each.' },
-  { id: 'fork', name: 'Fork', text: 'Tension power +0.1 each.' },
+  { id: 'updraft', name: 'Updraft', text: 'Each updraft multiplies charge by 2.' },
+  { id: 'anvil', name: 'Anvil', text: 'Each anvil raises the breaking point by 5 seconds.' },
+  { id: 'fork', name: 'Fork', text: 'Each fork raises tension power by 0.1.' },
 ];
 const FEED_BY_ID = Object.fromEntries(FEEDS.map((f) => [f.id, f]));
 
@@ -120,7 +120,7 @@ export const FULG_UPGRADES = [
   { id: 'ion', cost: 2e4, name: 'Ionised air', text: 'Mast power 2 → 3.' },
   { id: 'rich', cost: 1.5e5, name: 'Rich fulgurite', text: 'Fulgurite power 0.4 → 0.55.', need: { world: 'tidewater', value: 1e53 } },
   { id: 'leader', cost: 1e10, name: 'Stepped leader', text: 'Overcharge builds tension 2× faster.' },
-  { id: 'reach', cost: 3e12, name: 'Long reach', text: 'Strikes on other worlds: power 4 → 5.', need: { world: 'grove', value: 2e56 } },
+  { id: 'reach', cost: 3e12, name: 'Long reach', text: 'Strikes on other worlds count to the power 5 instead of 4.', need: { world: 'grove', value: 2e56 } },
   { id: 'keen', cost: 2.5e13, name: 'Keen edge', text: 'Tension power +0.5.', need: { world: 'clockwork', value: 1e75 } },
   { id: 'keep', cost: 2.5e15, name: 'Scorched mast', text: 'The mast keeps its record when the front passes.', need: { world: 'hollow', value: 1e72 } },
 ];
@@ -275,7 +275,7 @@ export function calc(state) {
   let other = D(1);
   if (U.static) other = other.mul(3);
   other = other.mul(outsideMult(state, 'stormfront'));
-  if (N.s_star) other = other.mul(s.given.add(1));
+  if (N.s_star) other = other.mul(nodeWorth(state, 's_star'));
   if (N.r_front) other = other.mul(Math.pow(BAL.frontMult, shiningOthers));
   const rate = s.open ? updrafts.mul(mast).mul(bed).mul(pealMult).mul(other) : D(0);
 
@@ -500,5 +500,5 @@ export function tick(state, dt) {
     s.fulgurite = s.fulgurite.add(found);
     s.totalFulgurite = s.totalFulgurite.add(found);
   }
-  if (d.shine > 0) s.pending = s.pending.add(d.shine * dt / 60);
+  if (d.shine > 0) shineOn(state, 'stormfront', d.shine, dt);
 }

@@ -54,7 +54,7 @@ export function buildEclipse(game) {
     if (!d.ready) return;
     confirmBox({
       title: 'Eclipse?',
-      body: `Resets every world, all starlight and every Atlas upgrade. You get ${whole(d.gain)} corona. Corona and what it buys are never lost.`,
+      body: `Resets every world, all starlight and every Atlas upgrade. You get ${whole(d.gain)} corona. Corona upgrades are kept.`,
       yes: 'Eclipse',
       onYes: () => ecl.eclipse(S()),
     });
@@ -160,7 +160,7 @@ export function buildEclipse(game) {
   const apertureText = h('span', { class: 'text' });
   const apertureCard = h('button', { class: 'upgrade', onclick: () => ecl.buyAperture(S()) },
     h('span', { class: 'name' }, 'Aperture'), apertureText, aperturePrice);
-  const apertureGroup = h('div', { class: 'group' }, h('h3', {}, 'Again and again'),
+  const apertureGroup = h('div', { class: 'group' }, h('h3', {}, 'Repeatable'),
     h('div', { class: 'grid' }, apertureCard));
 
   const upgrades = h('div', {},
@@ -239,7 +239,7 @@ export function buildEclipse(game) {
     setShown(apertureGroup, apertureOpen);
     if (apertureOpen) {
       const cost = ecl.apertureCost(e);
-      setText(apertureText, `Telescopes ${obsBAL.apertureMult}× faster for each level. Level ${e.aperture}.`);
+      setText(apertureText, `Telescopes ${obsBAL.apertureMult}× faster per level. Level ${e.aperture}.`);
       setText(aperturePrice, `${whole(cost)} corona`);
       setClass(apertureCard, 'can', e.corona.gte(cost));
       setClass(apertureCard, 'cant', e.corona.lt(cost));
@@ -247,7 +247,8 @@ export function buildEclipse(game) {
     const expCost = ecl.expansionCost(e);
     for (const k of expCards) {
       const owned = !!e.exp[k.x.world];
-      setText(k.note, owned ? 'New content for this world.' : 'New content for this world. Each expansion bought makes the others cost more.');
+      setText(k.note, owned ? '' : 'Each expansion bought makes the rest cost more.');
+      setShown(k.note, !owned);
       const can = !owned && e.corona.gte(expCost);
       setText(k.price, owned ? 'Bought' : `${whole(expCost)} corona`);
       setShown(k.progress, owned);

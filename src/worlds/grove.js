@@ -7,9 +7,9 @@
 // falls. Deeper roots make for a bigger, slower forest, so the canopy has to
 // keep up or the room goes to waste.
 import { Decimal, D } from '../core/num.js';
-import { costAt, affordableLevel } from '../core/scaling.js';
+import { costAt, affordableLevel, LIMITS } from '../core/scaling.js';
 import { emit } from '../core/events.js';
-import { gather } from '../atlas.js';
+import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
 import { outsideMult, lightMult, passiveBoost } from './links.js';
 
 // ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ export const BAL = {
 // A stand is reached the first time the forest holds that many trees.
 export const STANDS = [
   { id: 'thicket', trees: 1200, name: 'A thicket', text: "Sap sent to roots counts double." },
-  { id: 'closed', trees: 2e4, name: 'The canopy closes', text: "Unlocks age. The forest ages while at least 90% full, and age multiplies sap." },
+  { id: 'closed', trees: 2e4, name: 'The canopy closes', text: "Unlocks age, which multiplies sap. The forest ages while at least 90% full." },
   { id: 'flower', trees: 6e5, name: 'First flowering', text: "Unlocks seed and seedfall." },
   { id: 'under', trees: 3e8, name: 'An understory', text: "Each stand reached this generation multiplies sap by 1.5." },
   { id: 'deer', trees: 1.5e12, name: 'Deer paths', text: "Sap sent to canopy counts triple." },
@@ -117,7 +117,7 @@ export const LOAM_UPGRADES = [
   { id: 'deeproot', cost: 1.2e6, name: 'Deep soil', text: "Root cost scaling starts 3 levels later." },
   { id: 'pioneer', cost: 3e6, name: 'Pioneers', text: "Canopy cost scaling starts 3 levels later." },
   { id: 'sun', cost: 5e6, name: 'Sunlit floor', text: "Stands multiply sap by 2 instead of 1.5." },
-  { id: 'charcoal', cost: 1.5e7, name: 'Charcoal in the ground', text: "Sap sent to canopy counts 5×." },
+  { id: 'charcoal', cost: 1.5e7, name: 'Charcoal in the ground', text: "Sap sent to canopy counts five times." },
 ];
 const LOAM_BY_ID = Object.fromEntries(LOAM_UPGRADES.map((u) => [u.id, u]));
 
@@ -308,11 +308,11 @@ export function calc(state) {
   let richness = D(old).mul(seedBed).mul(loamBed).mul(standMult).mul(humus).mul(heartMult);
   if (U.nursery) richness = richness.mul(3);
   if (L.ashbed) richness = richness.mul(10);
-  if (N.g_star) richness = richness.mul(g.given.add(1));
-  if (N.r_ash) richness = richness.mul(Math.max(1, state.cinder.foldBest / 1000));
-  if (N.r_mist) richness = richness.mul(1 + state.tidewater.foldBestTide.add(1).log10().toNumber());
-  if (N.r_works) richness = richness.mul(1 + state.clockwork.foldBestRate.add(1).log10().toNumber());
-  if (N.r_crystal) richness = richness.mul(1 + state.hollow.foldBestCrystal.add(1).log10().toNumber());
+  if (N.g_star) richness = richness.mul(nodeWorth(state, 'g_star'));
+  if (N.r_ash) richness = richness.mul(nodeWorth(state, 'r_ash'));
+  if (N.r_mist) richness = richness.mul(nodeWorth(state, 'r_mist'));
+  if (N.r_works) richness = richness.mul(nodeWorth(state, 'r_works'));
+  if (N.r_crystal) richness = richness.mul(nodeWorth(state, 'r_crystal'));
   richness = richness.mul(outsideMult(state, 'grove'));
   const sap = g.trees.mul(richness);
 
@@ -471,10 +471,11 @@ export function tick(state, dt) {
   let d = calc(state);
   let remaining = dt;
   let guard = 0;
+  const longest = Math.max(2, dt / LIMITS.pieces);
   while (remaining > 1e-9 && guard++ < 100000) {
     // Levels of root and canopy arrive mid-step on a long step, so cut long
     // steps short enough that the forest never runs far on stale numbers.
-    const step = Math.min(remaining, 2);
+    const step = Math.min(remaining, longest);
     if (g.seedUp.forester) g.canopySplit = autoSplit(d.fullness);
 
     // The forest fills its room along the usual S-shaped curve. This is the
@@ -528,5 +529,5 @@ export function tick(state, dt) {
     g.totalSeeds = g.totalSeeds.add(fell);
   }
   g.ringLight = ringLight(state);
-  if (d.shine > 0) g.pending = g.pending.add(d.shine * dt / 60);
+  if (d.shine > 0) shineOn(state, 'grove', d.shine, dt);
 }

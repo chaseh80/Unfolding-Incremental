@@ -10,7 +10,7 @@
 import { Decimal, D } from '../core/num.js';
 import { costAt, affordableLevel } from '../core/scaling.js';
 import { emit } from '../core/events.js';
-import { gather } from '../atlas.js';
+import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
 import { outsideMult, lightMult, passiveBoost } from './links.js';
 
 // ---------------------------------------------------------------------------
@@ -134,7 +134,7 @@ export const SPRING_UPGRADES = [
   { id: 'socket6', cost: 400, name: 'Sixth socket', text: '+1 socket.', need: { world: 'tidewater', value: 1e31 } },
   { id: 'worm', cost: 5e4, name: 'Worm gear', text: 'Unlocks the worm gear.', need: { world: 'cinder', value: 12000 } },
   { id: 'socket7', cost: 2e5, name: 'Seventh socket', text: '+1 socket.', need: { world: 'grove', value: 1e46 } },
-  { id: 'jewels', cost: 6e6, name: 'Jewel bearings', text: 'Idlers raise neighbours to the power 1.3 instead of 1.2.' },
+  { id: 'jewels', cost: 6e6, name: 'Jewel bearings', text: "Idlers raise their neighbours' multipliers to the power 1.3 instead of 1.2." },
   { id: 'pinion', cost: 4e7, name: 'Pinion', text: 'Unlocks the pinion.', need: { world: 'cinder', value: 12500 } },
   { id: 'socket8', cost: 8e8, name: 'Eighth socket', text: '+1 socket.', need: { world: 'tidewater', value: 1e32 } },
 ];
@@ -342,9 +342,9 @@ export function calc(state, trainOverride = null) {
   const tourbillon = complicationWorth(state, 'tourbillon');
   let other = D(1);
   if (U.oil) other = other.mul(3);
-  if (N.k_star) other = other.mul(k.given.add(1));
-  if (N.r_parts) other = other.mul(Math.max(1, state.cinder.foldBest / 1000));
-  if (N.r_crystal) other = other.mul(1 + state.hollow.foldBestCrystal.add(1).log10().toNumber());
+  if (N.k_star) other = other.mul(nodeWorth(state, 'k_star'));
+  if (N.r_parts) other = other.mul(nodeWorth(state, 'r_parts'));
+  if (N.r_crystal) other = other.mul(nodeWorth(state, 'r_crystal'));
   other = other.mul(outsideMult(state, 'clockwork')).mul(tourbillon);
   const rate = k.wound ? run.product.mul(wear).mul(springBed).mul(chimeMult).mul(other) : D(0);
 
@@ -532,5 +532,5 @@ export function tick(state, dt) {
     k.springs = k.springs.add(wound);
     k.totalSprings = k.totalSprings.add(wound);
   }
-  if (d.shine > 0) k.pending = k.pending.add(d.shine * dt / 60);
+  if (d.shine > 0) shineOn(state, 'clockwork', d.shine, dt);
 }

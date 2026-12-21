@@ -6,7 +6,7 @@
 // a mainspring barrel either side, a bell for each chime hung along the top.
 // The train is set by clicking: pick a cog in the scene, then pick a gear from
 // the tray under it. Each gear's tile in the tray also levels it up.
-import { h, setText, setShown, setClass, setDisabled, confirmBox } from './dom.js';
+import { h, setText, setGlow, setShown, setClass, setDisabled, confirmBox } from './dom.js';
 import { format, formatInt, formatMult, formatTime } from '../core/num.js';
 import { upgradeGrid, subTabs, breakdown, shineStat, speedLabel } from './parts.js';
 import { attr, showSvg, makeScene, mainBar } from './scene.js';
@@ -158,7 +158,7 @@ export function buildClockwork(game) {
     if (k.rewinds === 0) {
       confirmBox({
         title: 'Rewind?',
-        body: `Resets ticks and gear levels. The train stays. You get ${whole(d.springGain)} springs.`,
+        body: `Resets ticks${S().eclipse.up.k_levels ? '' : ' and gear levels'}. You get ${whole(d.springGain)} springs.`,
         yes: 'Rewind',
         onYes: () => cw.rewind(S()),
       });
@@ -297,7 +297,7 @@ export function buildClockwork(game) {
     else if (ready) first = `Ticks this winding: ${amount(k.windTicks)}.`;
     else first = `Ticks this winding: ${amount(k.windTicks)} of ${whole(cw.BAL.springNeedsTicks)}.`;
     setText(rewindLines[0], first);
-    setText(rewindLines[1], `Ticks ×${format(d.wear, 2)} from ${formatTime(k.windTime)} of wear-in.`);
+    setGlow(rewindLines[1], `[Ticks ×${format(d.wear, 2)}] from ${formatTime(k.windTime)} of wear-in.`);
   }
 
   const sources = breakdown('Ticks per second', ['Train', 'Wear-in', 'Springs', 'Chimes', 'Other'], 'Total');
@@ -327,7 +327,7 @@ export function buildClockwork(game) {
   });
   const partsPanel = h('div', { class: 'panel' },
     h('div', { class: 'box' }, h('h3', {}, 'Complications'),
-      h('p', { class: 'desc' }, 'Pick a slot, then a part for it. A part grows stronger the longer it stays fitted, rewinds included. Moving it starts it over.'),
+      h('p', { class: 'desc' }, 'A part gets stronger the longer it stays fitted, through rewinds too. Moving it resets it.'),
       h('div', { class: 'cw-slots' }, slots.map((s) => s.el)),
       h('div', { class: 'cw-tray' }, parts.map((p) => p.el))));
 
@@ -392,7 +392,7 @@ export function buildClockwork(game) {
 
   function updateSprings(k, d) {
     const self = S().atlas.nodes.k_spring ? `, +${format(d.springGain.mul(cw.BAL.passiveSpringPerSecond * pace()), 1)} per second` : '';
-    setText(springText, `Ticks ×${format(d.springBed, 2)}${self}`);
+    setGlow(springText, `[Ticks ×${format(d.springBed, 2)}]${self}`);
     springGrid.update();
   }
 

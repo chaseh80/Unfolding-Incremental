@@ -449,9 +449,9 @@ function G(c, t = 1e-10, e = !0) {
 }
 const r = class {
   constructor(t) {
-    C(this, "sign", 0);
-    C(this, "mag", 0);
-    C(this, "layer", 0);
+    this.sign = 0;
+    this.mag = 0;
+    this.layer = 0;
     t instanceof r ? this.fromDecimal(t) : typeof t == "number" ? this.fromNumber(t) : typeof t == "string" && this.fromString(t);
   }
   get m() {
@@ -1652,6 +1652,19 @@ const r = class {
    */
   add(t) {
     const e = h(t);
+    // Fast path (Manifold): both plain numbers, or positive and past 9e15.
+    if (this.layer === 0 && e.layer === 0)
+      return r.fromNumber(this.sign * this.mag + e.sign * e.mag);
+    if (this.sign === 1 && e.sign === 1 && this.mag > 0 && e.mag > 0) {
+      if (this.layer === 1 && e.layer === 1) {
+        const p = this.mag > e.mag ? this.mag : e.mag, q = this.mag > e.mag ? e.mag : this.mag;
+        return p - q > z ? N(1, 1, p) : g(1, 1, q + Math.log10(1 + Math.pow(10, p - q)));
+      }
+      if (this.layer === 1 && e.layer === 0 || this.layer === 0 && e.layer === 1) {
+        const p = this.layer === 1 ? this.mag : e.mag, q = Math.log10(this.layer === 1 ? e.mag : this.mag);
+        return Math.abs(p - q) > z ? N(1, 1, p) : g(1, 1, q + Math.log10(1 + Math.pow(10, p - q)));
+      }
+    }
     if (this.eq(r.dInf) && e.eq(r.dNegInf) || this.eq(r.dNegInf) && e.eq(r.dInf))
       return new r(r.dNaN);
     if (!Number.isFinite(this.layer))
@@ -1724,6 +1737,19 @@ const r = class {
    */
   mul(t) {
     const e = h(t);
+    // Fast path (Manifold): anything below 10^^2 or so, which is every number in the game.
+    if (this.layer <= 1 && e.layer <= 1) {
+      if (this.sign === 0 || e.sign === 0)
+        return N(0, 0, 0);
+      const w = this.sign * e.sign;
+      if (this.layer === 1) {
+        if (e.layer === 1)
+          return this.mag === -e.mag ? N(w, 0, 1) : g(w, 1, this.mag + e.mag);
+        return g(w, 1, this.mag + Math.log10(e.mag));
+      }
+      if (e.layer === 1)
+        return g(w, 1, e.mag + Math.log10(this.mag));
+    }
     if (this.eq(r.dInf) && e.eq(r.dNegInf) || this.eq(r.dNegInf) && e.eq(r.dInf))
       return new r(r.dNegInf);
     if (this.mag == Number.POSITIVE_INFINITY && e.eq(r.dZero) || this.eq(r.dZero) && this.mag == Number.POSITIVE_INFINITY)
@@ -1788,6 +1814,8 @@ const r = class {
       if (Number.isFinite(i))
         return new r(i);
     }
+    if (this.layer === 1 && e.layer === 1)
+      return this.mag === e.mag ? N(this.sign * e.sign, 0, 1) : g(this.sign * e.sign, 1, this.mag - e.mag);
     return this.mul(e.recip());
   }
   /**
@@ -1866,8 +1894,20 @@ const r = class {
    * Returns 1 if 'this' > 'value', returns -1 if 'this' < 'value', returns 0 if 'this' == 'value'.
    */
   cmp(t) {
+    // Fast path (Manifold): compare with a plain number without building a Decimal for it.
+    if (typeof t == "number") {
+      const p = Math.abs(t), q = Math.sign(t);
+      if (p === 0 || p >= L && p < O) {
+        if (this.sign !== q)
+          return this.sign > q ? 1 : this.sign < q ? -1 : this.sign * this.cmpabs(t);
+        if (q === 0)
+          return 0;
+        const n = this.mag > 0 ? this.layer : -this.layer;
+        return this.sign * (n > 0 ? 1 : n < 0 ? -1 : this.mag > p ? 1 : this.mag < p ? -1 : 0);
+      }
+    }
     const e = h(t);
-    return this.sign > e.sign ? 1 : this.sign < e.sign ? -1 : this.sign * this.cmpabs(t);
+    return this.sign > e.sign ? 1 : this.sign < e.sign ? -1 : this.sign * this.cmpabs(e);
   }
   /**
    * Compares the absolute values of this and value.

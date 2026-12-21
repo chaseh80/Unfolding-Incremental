@@ -69,42 +69,42 @@ export const EXPANSIONS = [
   {
     world: 'cinder',
     name: 'Star forge',
-    text: 'Six more ignition points in Cinder, past the sun. Two of them make Cinder shine far brighter.',
+    text: '6 more ignition points in Cinder. Two of them make its starlight double sooner.',
     most: cinder.IGNITIONS.length - cinder.BASE_POINTS,
     depth: (state) => cinder.forgeDepth(state.cinder.foldBest),
   },
   {
     world: 'tidewater',
     name: 'The reef',
-    text: 'Five more strandlines in Tidewater, and a reef of up to six plots to plant with coral. Two of the strandlines make Tidewater shine far brighter.',
+    text: '5 more strandlines in Tidewater, and a reef with up to 6 plots of coral. Coral multiplies salt, starlight or driftwood, and grows every tide.',
     most: tidewater.STRANDLINES.length - tidewater.BASE_LINES,
     depth: (state) => tidewater.reefDepth(state.tidewater.foldBestTide),
   },
   {
     world: 'grove',
     name: 'The old wood',
-    text: 'Five more stands in Grove, and heartwood: a share of sap that is kept through seedfall and fire. Its rings come to multiply all starlight.',
+    text: '5 more stands in Grove, and heartwood. Heartwood takes a share of your sap, is kept through seedfall and fire, and multiplies sap and all starlight.',
     most: grove.STANDS.length - grove.BASE_STANDS,
     depth: (state) => grove.oldWoodDepth(state.grove.foldBestTrees),
   },
   {
     world: 'clockwork',
     name: 'The long case',
-    text: 'Five more chimes in Clockwork, and up to three slots for complications: parts fitted by hand that grow stronger the longer they stay fitted. One of them multiplies all starlight.',
+    text: '5 more chimes in Clockwork, and up to 3 slots for complications. A complication gets stronger the longer it stays fitted. One of them multiplies all starlight.',
     most: clockwork.CHIMES.length - clockwork.BASE_CHIMES,
     depth: (state) => clockwork.longCaseDepth(state.clockwork.foldBestRate),
   },
   {
     world: 'hollow',
     name: 'The abyss',
-    text: 'Five more chambers in Hollow, and a fifth row of the lattice. Its three nodes each multiply all starlight in a different way.',
+    text: '5 more chambers in Hollow, and a fifth row in the lattice. Its 3 nodes multiply all starlight.',
     most: hollow.CHAMBERS.length - hollow.BASE_CHAMBERS,
     depth: (state) => hollow.abyssDepth(state.hollow.foldBestCrystal),
   },
   {
     world: 'stormfront',
     name: 'The high sky',
-    text: 'Five more peals in Stormfront, and the sky to aim at. The biggest strike to hit the sky multiplies all starlight.',
+    text: '5 more peals in Stormfront, and a new target, the sky. The biggest strike to hit the sky multiplies all starlight.',
     most: stormfront.PEALS.length - stormfront.BASE_PEALS,
     depth: (state) => stormfront.highSkyDepth(state.stormfront.foldBestStrike),
   },
@@ -129,7 +129,7 @@ export const UPGRADES = [
 
   { id: 'routes', cost: 5, name: 'Old roads', text: 'Keep every route.', keeps: ROUTES, charged: "Keep every route. [Every world's main resource ×1,000.]" },
   { id: 'passive', cost: 5, name: 'Steady hands', text: 'Keep the upgrades that gain a reset currency every second.', keeps: PASSIVE, charged: 'Keep the upgrades that gain a reset currency every second. [They gain 5× as much.]' },
-  { id: 'scar', cost: 5, name: 'Scorch marks', text: "Keep Stormfront's strikes on older worlds.", charged: "Keep Stormfront's strikes on older worlds. [They count to a power 2 higher.]" },
+  { id: 'scar', cost: 5, name: 'Scorch marks', text: "Keep Stormfront's strikes on older worlds.", charged: "Keep Stormfront's strikes on older worlds. [Their power is 2 higher.]" },
   // Dearer than the Cartographer because it only pays once worlds rebuild
   // quickly: early on, a folded world takes an hour to shine again.
   { id: 'auto_fold', cost: 5, name: 'Bookbinder', text: 'Folds a world automatically once it has gathered as much starlight as it has given this Eclipse.', charged: 'Folds a world automatically once it has gathered as much starlight as it has given this Eclipse. [Each fold gathers 10× the starlight.]' },
@@ -148,8 +148,8 @@ export const WORLD_UPGRADES = [
   { id: 'p_cinder', world: 'cinder', name: 'Long burn', text: 'Cinder runs 3× faster.', pace: [['cinder'], 3] },
   { id: 'c_hot', world: 'cinder', name: 'Hot start', text: 'Every burn starts with the first 10 ignition points passed.' },
   { id: 'c_embers', world: 'cinder', name: 'Banked embers', text: 'Embers are kept through burning down and smelting.' },
-  { id: 'c_bed', world: 'cinder', name: 'Deep ash bed', text: "Ash's power on heat +0.15." },
-  { id: 'c_clear', world: 'cinder', name: 'Clear glass', text: 'Glass settles 5× faster.' },
+  { id: 'c_bed', world: 'cinder', name: 'Deep ash bed', text: "Ash bed power +0.15." },
+  { id: 'c_clear', world: 'cinder', name: 'Clear glass', text: 'Glass clears 5× faster.' },
 
   { id: 'p_tidewater', world: 'tidewater', name: 'Spring tides', text: 'Tidewater runs 3× faster.', pace: [['tidewater'], 3] },
   { id: 't_pool', world: 'tidewater', name: 'Open shore', text: 'Pools never limit a tide.' },
@@ -167,7 +167,7 @@ export const WORLD_UPGRADES = [
   { id: 'k_levels', world: 'clockwork', name: 'Set screws', text: 'Gear levels are kept through a rewind.' },
   { id: 'k_chime', world: 'clockwork', name: 'Echoes', text: 'Chimes are kept through a rewind.' },
   { id: 'k_wear', world: 'clockwork', name: 'Old oil', text: 'Wear-in is kept through a rewind.' },
-  { id: 'k_idler', world: 'clockwork', name: 'Fine teeth', text: 'Idlers raise their neighbours by 0.1 more.' },
+  { id: 'k_idler', world: 'clockwork', name: 'Fine teeth', text: "Idlers raise their neighbours' multipliers by a further +0.1 power." },
 
   { id: 'p_hollow', world: 'hollow', name: 'Fault line', text: 'Hollow runs 3× faster.', pace: [['hollow'], 3] },
   { id: 'h_pick', world: 'hollow', name: 'Twin seed', text: 'Pick one more node in the first row.' },

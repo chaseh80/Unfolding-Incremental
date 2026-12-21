@@ -31,11 +31,11 @@ export const BAL = {
 
 // Bought with stardust, kept for good. `grow` makes one repeatable.
 export const UPGRADES = [
-  { id: 'clear', name: 'Clear skies', cost: 5, text: 'Opens Clear skies in the Atlas: sightings ×1.25 a level, bought with starlight again and again.' },
-  { id: 'charge', name: 'First charge', cost: 10, text: 'One more charge, from the start of every Nova.' },
+  { id: 'clear', name: 'Clear skies', cost: 5, text: 'Unlocks a repeatable Atlas upgrade that multiplies sightings by 1.25.' },
+  { id: 'charge', name: 'First charge', cost: 10, text: '+1 charge.' },
   { id: 'lenses', name: 'Remembered lenses', cost: 20, text: 'Lenses are kept through a Nova.' },
-  { id: 'nebula', name: 'Nebula', cost: 3, grow: 3, text: 'Telescopes ×1.2 for each level.' },
-  { id: 'remnant', name: 'Remnant', cost: 5, grow: 4, text: 'Every world runs 1.05× faster for each level.' },
+  { id: 'nebula', name: 'Nebula', cost: 3, grow: 3, text: 'Telescopes are 1.2× faster per level.' },
+  { id: 'remnant', name: 'Remnant', cost: 5, grow: 4, text: 'Every world runs 1.05× faster per level.' },
 ];
 const UP = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
 
@@ -125,6 +125,7 @@ export function take(state, id) {
   n.treeSpent = n.treeSpent.add(cost);
   n.nodes[id] = (n.nodes[id] || 0) + 1;
   refresh(state);
+  gifts(state);
   emit('node', { id });
   return true;
 }
@@ -205,11 +206,16 @@ export function refresh(state) {
   n.flags = flags;
 }
 
-/** What Nova gives at the start of every run: gifts from the tree. */
-function startGifts(state) {
+/**
+ * Corona upgrades given for nothing. Totality comes with every Nova: as a tree
+ * node it made any build without it half as fast. The rest come from the tree,
+ * at the start of every run and at once when the node is taken.
+ */
+function gifts(state) {
   const n = state.nova;
   const e = state.eclipse;
-  if (n.flags.firstLight) e.up.totality = true;
+  if (n.count > 0) e.up.totality = true;
+  if (n.flags.firstLight) e.up.dawn = true;
   if (n.flags.oldMaps) e.up.auto_atlas = true;
   eclipse.refresh(state);
 }
@@ -242,7 +248,7 @@ export function nova(state, fresh) {
   if (lenses) state.observatory.lens = lenses;
   state.ui.tab = 'cinder';
   refresh(state);
-  startGifts(state);
+  gifts(state);
   return true;
 }
 
