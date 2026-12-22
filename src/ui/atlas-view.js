@@ -2,13 +2,15 @@
 // A star chart with a node for each world. A world that shines lights up, and
 // its fold button sits under it. Look is in css/worlds/atlas.css.
 import { h, setText, setGlow, setShown, setClass, setDisabled, confirmBox } from './dom.js';
+import { glyph } from './art/glyphs.js';
 import { format, formatMult, formatDown, formatInt, formatTemp } from '../core/num.js';
 import * as atlas from '../atlas.js';
 import * as ecl from '../eclipse.js';
 import * as nova from '../nova.js';
 import { paceMult } from '../worlds/links.js';
 import { subTabs, softTag } from './parts.js';
-import { showSvg, rng, makeScene, WORLD_COLOUR as COLOUR } from './scene.js';
+import { WORLD_COLOUR as COLOUR } from './scene.js';
+import { atlasChart, worldBand } from './art/layers.js';
 import * as cinder from '../worlds/cinder.js';
 import * as tw from '../worlds/tidewater.js';
 import * as grove from '../worlds/grove.js';
@@ -17,40 +19,6 @@ import * as hollow from '../worlds/hollow.js';
 import * as sf from '../worlds/stormfront.js';
 
 const whole = (x) => formatInt(x);
-
-const NODE_X = (i) => 1600 * (i + 0.5) / 6;
-const NODE_Y = (i) => 190 - 80 * Math.sin(Math.PI * (i + 0.5) / 6);
-
-function chartSvg(ids) {
-  const r = rng(11);
-  let dust = '';
-  for (let i = 0; i < 70; i++) {
-    const x = (r() * 1600).toFixed(0);
-    const y = (r() * 330).toFixed(0);
-    const big = r() > 0.85;
-    dust += `<circle class="dust ${big ? 'big' : ''}" cx="${x}" cy="${y}" r="${big ? 2.4 : 1.4}"/>`;
-  }
-  const star = 'M0 -48 L7 -7 L48 0 L7 7 L0 48 L-7 7 L-48 0 L-7 -7 Z';
-  const segs = ids.slice(1).map((_, i) =>
-    `<line class="seg" id="atl-seg${i}" x1="${NODE_X(i).toFixed(0)}" y1="${NODE_Y(i).toFixed(0)}" x2="${NODE_X(i + 1).toFixed(0)}" y2="${NODE_Y(i + 1).toFixed(0)}"/>`).join('');
-  const nodes = ids.map((id, i) =>
-    `<g transform="translate(${NODE_X(i).toFixed(0)} ${NODE_Y(i).toFixed(0)})" style="--c:${COLOUR[id]}">
-      <circle class="unseen" id="atl-unseen-${id}" r="14"/>
-      <g class="node" id="atl-node-${id}"><circle class="halo" r="40"/><path class="spike" d="${star}"/><circle class="ring" r="20"/><circle class="core" r="9"/></g>
-    </g>`).join('');
-  return `<svg viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <rect class="sky" width="1600" height="420"/>
-  <circle class="band a" cx="800" cy="640" r="760"/>
-  <circle class="band b" cx="800" cy="640" r="700"/>
-  <circle class="band c" cx="800" cy="640" r="540"/>
-  <circle class="band d" cx="800" cy="640" r="520"/>
-  <circle class="spin ticks" cx="800" cy="640" r="730"/>
-  ${dust}
-  ${segs}
-  ${nodes}
-  <rect class="ground" y="404" width="1600" height="16"/>
-</svg>`;
-}
 
 export function buildAtlas(game) {
   const S = () => game.state;
@@ -95,9 +63,9 @@ export function buildAtlas(game) {
 
   // --- The chart: a node for each world, its fold button under it --------------
 
-  const sc = makeScene('atl-scene', chartSvg(WORLDS.map((w) => w.id)));
-  const scene = sc.el;
-  const segs = WORLDS.slice(1).map((_, i) => sc.q('#atl-seg' + i));
+  // The drawing is in art/layers.js.
+  const art = atlasChart();
+  const scene = art.el;
 
   const cols = WORLDS.map((world) => {
     const rate = h('span', { class: 'rate' });
@@ -105,7 +73,7 @@ export function buildAtlas(game) {
     const got = h('span', { class: 'got' });
     const btn = h('button', { class: 'act primary', onclick: () => tryFold(world) });
     const el = h('div', { class: 'atl-col', style: `--c: ${COLOUR[world.id]}` }, h('b', {}, world.name), rate, soft, got, btn);
-    return { world, el, rate, soft, got, btn, node: sc.q('#atl-node-' + world.id), unseen: sc.q('#atl-unseen-' + world.id) };
+    return { world, el, rate, soft, got, btn };
   });
   scene.append(h('div', { class: 'atl-cols' }, cols.map((c) => c.el)));
 
@@ -147,8 +115,9 @@ export function buildAtlas(game) {
     const nodes = atlas.NODES.filter((n) => n.group === g.id).map((n) => {
       const cost = h('span', { class: 'cost' });
       const now = h('span', { class: 'now' });
-      const el = h('button', { class: 'upgrade', onclick: () => atlas.buy(S(), n.id) },
-        h('span', { class: 'name' }, n.name), h('span', { class: 'text' }, n.text), now, cost);
+      // A world's tile wears that world's colour.
+      const el = h('button', { class: 'upgrade', style: COLOUR[n.id] ? `--accent: ${COLOUR[n.id]}` : null, onclick: () => atlas.buy(S(), n.id) },
+        glyph('atlas', n.id), h('span', { class: 'name' }, n.name), h('span', { class: 'text' }, n.text), now, cost);
       return { n, el, cost, now };
     });
     const el = h('div', { class: 'group', 'data-g': g.id },
@@ -168,14 +137,14 @@ export function buildAtlas(game) {
   const clearText = h('span', { class: 'text' });
   const clearCost = h('span', { class: 'cost' });
   const clearCard = h('button', { class: 'upgrade', onclick: () => nova.buyClear(S()) },
-    h('span', { class: 'name' }, 'Clear skies'), clearText, clearCost);
+    glyph('atlas', 'clear'), h('span', { class: 'name' }, 'Clear skies'), clearText, clearCost);
   const clearGroup = h('div', { class: 'group' }, h('h3', {}, 'Repeatable'), h('div', { class: 'grid' }, clearCard));
 
   const mainPanel = h('div', { class: 'panel' }, scene, autoBox, rulesBox, general.map((g) => g.el), clearGroup);
   const worldTabs = WORLDS.map((world) => {
     const group = groups.find((g) => g.g.id === world.id);
     const rule = h('p', { class: 'desc' });
-    return { id: world.id, label: world.name, world, group, rule, panel: h('div', { class: 'panel' }, rule, group.el) };
+    return { id: world.id, label: world.name, world, group, rule, panel: h('div', { class: 'panel' }, worldBand(world.id, '#0a0b10'), rule, group.el) };
   });
   const tabs = subTabs([
     { id: 'main', label: 'Atlas', panel: mainPanel },
@@ -204,12 +173,9 @@ export function buildAtlas(game) {
     if (autoFold.checked !== e.auto.fold) autoFold.checked = e.auto.fold;
     if (document.activeElement !== foldAt && Number(foldAt.value) !== e.auto.foldAt) foldAt.value = String(e.auto.foldAt);
 
-    let openCount = 0;
+    const lit = [];
     cols.forEach((c, i) => {
       const open = c.world.open(s);
-      if (open) openCount = i + 1;
-      showSvg(c.node, open);
-      showSvg(c.unseen, !open);
       setShown(c.el, open);
       setShown(ruleRows[i].tr, open);
       if (open) {
@@ -222,7 +188,7 @@ export function buildAtlas(game) {
       const w = s[c.world.id];
       const d = c.world.mod.calc(s);
       const shining = d.shine > 0;
-      setClass(c.node, 'shining', shining);
+      lit[i] = shining;
       const now = atlas.shineRate(d.shine, w.pending, paceMult(s, c.world.id));
       setText(c.rate, shining ? `${format(now.rate, 2)} a minute` : 'Not shining');
       setShown(c.soft, now.soft);
@@ -237,7 +203,7 @@ export function buildAtlas(game) {
         setText(auto.text, `${c.world.name}: fold at ${whole(ecl.autoFoldNeed(s, c.world.id))} gathered.`);
       }
     });
-    segs.forEach((seg, i) => setClass(seg, 'open', i + 1 < openCount));
+    art.update(WORLDS.map((w) => w.open(s)), lit, (id) => atlas.has(s, id));
 
     for (const g of groups) {
       let any = false;

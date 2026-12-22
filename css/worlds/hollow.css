@@ -113,12 +113,8 @@ html:has(section.ho:not([hidden])) { background: #07050c; }
 .ho .upgrade.owned .name { color: #fff; }
 
 /* --- The scene frame and its main control -------------------------------------- */
-.ho-scene { position: relative; width: min(100vw, 1600px); margin: 6px 0 14px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 420; text-align: left; }
-.ho-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
 .ho-scene .r { font: 400 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: var(--dim); }
 .ho-scene .w { font: 600 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: #fff; }
-.ho-scene .dark { fill: #030207; }
-.ho-scene .rim { filter: drop-shadow(-2px 0 0 #6a4aa0); }
 
 .ho-bar { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; }
 .ho-bar .row { position: relative; display: block; margin: 0; }
@@ -129,7 +125,6 @@ html:has(section.ho:not([hidden])) { background: #07050c; }
 @media (prefers-reduced-motion: reduce) { .ho-scene * { animation: none !important; transition: none !important; } }
 
 .ho .geode-accent { --accent: #e39ab5; --deep: #7a3550; }
-.ho-scene .rim { filter: drop-shadow(0 2px 0 #5b3f8a); }
 .ho-scene .tick rect { fill: #4a3868; }
 .ho-scene .tick.lit rect { fill: #b28cf0; }
 .ho-scene .tick.lit .r { fill: #e5d6ff; }
@@ -145,3 +140,11 @@ html:has(section.ho:not([hidden])) { background: #07050c; }
 /* Slow, looping motion only. */
 .ho-scene .gl { animation: ho-glint 7s ease-in-out infinite; opacity: 0; }
 @keyframes ho-glint { 0%, 100% { opacity: 0; } 50% { opacity: 0.9; } }
+.ho-scene .gleam { animation: ho-gleam 8s ease-in-out infinite alternate; }
+@keyframes ho-gleam { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
+
+/* The strips at the head of the sub-tabs (art/bands.js). */
+.ho-strip-chambers .p { --rim: #1f1633; --air: #060310; }
+.ho-strip-chambers .p.on { --rim: #7a50c4; --air: #22143f; }
+.ho-strip-chambers .p .live { display: none; }
+.ho-strip-chambers .p.on .live { display: block; }

@@ -4,43 +4,14 @@
 // scene. The tree that stardust also buys is on the Observatory page. Look is in
 // css/worlds/nova.css.
 import { h, setText, setShown, setClass, confirmBox } from './dom.js';
+import { glyph } from './art/glyphs.js';
 import { formatInt, formatTime } from '../core/num.js';
-import { attr, rng, makeScene, mainBar } from './scene.js';
+import { attr, mainBar } from './scene.js';
+import { novaStar } from './art/layers.js';
 import * as nova from '../nova.js';
 import * as obs from '../observatory.js';
 
 const whole = (x) => formatInt(x);
-const RAYS = 24;
-
-function novaSvg() {
-  const r = rng(41);
-  const cx = 800;
-  const cy = 190;
-  let dust = '';
-  for (let i = 0; i < 120; i++) {
-    dust += `<circle class="dust" cx="${(r() * 1600).toFixed(0)}" cy="${(r() * 420).toFixed(0)}" r="${r() > 0.92 ? 1.8 : 1}"/>`;
-  }
-  let rays = '';
-  for (let i = 0; i < RAYS; i++) {
-    const a = (i / RAYS) * Math.PI * 2 + (r() - 0.5) * 0.12;
-    const len = 1 + r() * 0.8;
-    const w = 0.03 + r() * 0.025;
-    const p = (ang, rad) => `${(cx + Math.cos(ang) * rad).toFixed(1)} ${(cy + Math.sin(ang) * rad).toFixed(1)}`;
-    rays += `<path class="ray ${i % 2 ? 'b' : 'a'}" d="M${p(a - w, 30)} L${p(a, 30 + 150 * len)} L${p(a + w, 30)} Z"/>`;
-  }
-  return `<svg viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <rect class="sky" width="1600" height="420"/>
-  ${dust}
-  <g id="nv-burst">
-    <circle class="shell s2" cx="${cx}" cy="${cy}" r="150"/>
-    <circle class="shell s1" cx="${cx}" cy="${cy}" r="95"/>
-    <g class="rays">${rays}</g>
-    <circle class="core-halo" cx="${cx}" cy="${cy}" r="46"/>
-    <circle class="core" id="nv-core" cx="${cx}" cy="${cy}" r="20"/>
-  </g>
-</svg>`;
-}
-
 export function buildNova(game) {
   const S = () => game.state;
   const N = () => game.state.nova;
@@ -62,7 +33,7 @@ export function buildNova(game) {
     h('div', { class: 'nv-stat' }, dustAmount, h('span', {}, 'stardust')),
     h('div', { class: 'nv-stat' }, countText, h('span', {}, 'Novas')));
 
-  const sc = makeScene('nv-scene', novaSvg());
+  const sc = novaStar();
   const burst = sc.q('#nv-burst');
   const core = sc.q('#nv-core');
   const main = mainBar('nv', tryNova);
@@ -78,7 +49,7 @@ export function buildNova(game) {
     const price = h('span', { class: 'cost' });
     const level = h('span', { class: 'need' });
     const el = h('button', { class: 'upgrade', onclick: () => nova.buyUp(S(), u.id) },
-      h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text), level, price);
+      glyph('nova', u.id), h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text), level, price);
     return { u, el, price, level };
   });
   const upGroup = h('div', { class: 'group' }, h('h3', {}, 'Stardust upgrades'), h('div', { class: 'grid' }, ups.map((k) => k.el)));
@@ -99,6 +70,7 @@ export function buildNova(game) {
     // The star swells toward thirty stars and burns white past it.
     const f = Math.min(1, stars / nova.BAL.opensAt);
     attr(burst, 'style', `--f:${f.toFixed(2)}`);
+    attr(sc.el, 'style', `--day:${f.toFixed(2)}`);
     attr(core, 'r', (12 + f * 18).toFixed(1));
     setClass(sc.el, 'ready', ready);
 

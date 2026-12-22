@@ -4,10 +4,13 @@
 // telescopes on the horizon turn to the world they watch. Look is in
 // css/worlds/observatory.css.
 import { h, setText, setShown, setClass, setDisabled } from './dom.js';
+import { glyph } from './art/glyphs.js';
 import { format, formatDown, formatInt, formatTime } from '../core/num.js';
-import { attr, showSvg, rng, makeScene, WORLD_COLOUR } from './scene.js';
+import { attr, showSvg, makeScene, WORLD_COLOUR } from './scene.js';
 import * as obs from '../observatory.js';
 import { buildSky } from './sky-view.js';
+import { nightSky, skyline, skyFoot, constellation } from './art/layers.js';
+import { mix } from './art/kit.js';
 
 const whole = (x) => formatInt(x);
 const ORDINAL = ['First', 'Second', 'Third'];
@@ -17,31 +20,22 @@ const SCOPE_X = [740, 800, 860];
 const SCOPE_Y = 374;
 
 function skySvg() {
-  const r = rng(23);
-  let dust = '';
-  for (let i = 0; i < 90; i++) {
-    dust += `<circle class="dust" cx="${(r() * 1600).toFixed(0)}" cy="${(r() * 300).toFixed(0)}" r="${r() > 0.9 ? 2 : 1.2}"/>`;
-  }
   const star = 'M0 -15 L2.5 -2.5 L15 0 L2.5 2.5 L0 15 L-2.5 2.5 L-15 0 L-2.5 -2.5 Z';
   const sky = obs.WORLD_INFO.map((w, wi) => {
     const cx = NODE_X(wi);
-    const pts = Array.from({ length: obs.BAL.stars }, (_, k) => [cx - 88 + k * 25 + (r() - 0.5) * 14, 132 + (r() - 0.5) * 100]);
-    const line = (a, b, id) => `<line class="link" id="${id}" x1="${pts[a][0].toFixed(0)}" y1="${pts[a][1].toFixed(0)}" x2="${pts[b][0].toFixed(0)}" y2="${pts[b][1].toFixed(0)}"/>`;
-    const links = pts.slice(1).map((_, k) => line(k, k + 1, `ob-l-${w.id}-${k}`)).join('') + line(2, 5, `ob-l-${w.id}-x`);
+    const { stars: pts, links: pairs } = constellation(w.id, cx);
+    const links = pairs.map(([a, b], k) => `<line class="link" id="ob-l-${w.id}-${k}" x1="${pts[a][0].toFixed(1)}" y1="${pts[a][1].toFixed(1)}" x2="${pts[b][0].toFixed(1)}" y2="${pts[b][1].toFixed(1)}"/>`).join('');
     const stars = pts.map((p, k) => `<g class="star" id="ob-s-${w.id}-${k}" transform="translate(${p[0].toFixed(0)} ${p[1].toFixed(0)})"><circle class="nextring" r="11"/><circle class="halo" r="13"/><path class="spike" d="${star}"/><circle class="dot" r="4"/></g>`).join('');
     return `<g style="--c:${WORLD_COLOUR[w.id]}">${links}${stars}</g>`;
   }).join('');
   const scopes = SCOPE_X.map((x, i) =>
-    `<g transform="translate(${x} ${SCOPE_Y})" id="ob-scope${i}"><path class="legs" d="M0 -4 L-28 26 M0 -4 L28 26 M0 -4 L0 26"/><g class="tube" id="ob-tube${i}"><rect x="-7" y="-80" width="14" height="80"/><rect x="-10" y="-88" width="20" height="10"/></g></g>`).join('');
+    `<g transform="translate(${x} ${SCOPE_Y})" id="ob-scope${i}"><path class="legs" d="M0 -4 L-28 26 M0 -4 L28 26 M0 -4 L0 26"/><g class="tube" id="ob-tube${i}"><rect class="lt" x="-9.5" y="-80" width="16" height="80"/><rect x="-7" y="-80" width="14" height="80"/><rect class="lt" x="-12.5" y="-90" width="23" height="12"/><rect x="-10" y="-90" width="20" height="12"/><rect class="lens" x="-8" y="-93" width="16" height="3"/><rect class="lt" x="-7" y="-46" width="14" height="4"/><rect class="lt" x="-7" y="-14" width="14" height="4"/><rect x="8" y="-34" width="4" height="26"/></g><circle class="lt" r="6"/><circle r="3.4"/></g>`).join('');
   return `<svg viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <rect class="sky" width="1600" height="420"/>
-  <rect class="sky b" y="205" width="1600" height="215"/>
-  <rect class="sky c" y="320" width="1600" height="100"/>
-  ${dust}
+  ${nightSky(NODE_X)}
   ${sky}
-  <path class="hill far" d="M0 420 L0 346 Q200 308 420 336 T820 328 T1200 340 T1600 322 L1600 420 Z"/>
-  <path class="hill near" d="M0 420 L0 384 Q300 358 600 378 T1100 374 T1600 378 L1600 420 Z"/>
+  ${skyline()}
   <g class="scopes">${scopes}</g>
+  ${skyFoot()}
 </svg>`;
 }
 
@@ -63,12 +57,14 @@ export function buildObservatory(game) {
   // Nova's tree, above the constellations. It shows from thirty stars on.
   const tree = buildSky(game);
 
-  const sc = makeScene('ob-scene', skySvg());
+  const sc = makeScene('ob-scene stage', skySvg());
+  const figures = sc.qa('.figure');
   const scene = sc.el;
   const constellations = obs.WORLD_INFO.map((w) => ({
     w,
     stars: Array.from({ length: obs.BAL.stars }, (_, k) => sc.q(`#ob-s-${w.id}-${k}`)),
-    links: [...Array.from({ length: obs.BAL.stars - 1 }, (_, k) => sc.q(`#ob-l-${w.id}-${k}`)), sc.q(`#ob-l-${w.id}-x`)],
+    // A line lights once both of its stars are charted.
+    links: constellation(w.id, 0).links.map(([a, b], k) => ({ el: sc.q(`#ob-l-${w.id}-${k}`), needs: Math.max(a, b) + 1 })),
   }));
   const tubes = SCOPE_X.map((_, i) => ({ g: sc.q('#ob-scope' + i), tube: sc.q('#ob-tube' + i) }));
 
@@ -104,7 +100,7 @@ export function buildObservatory(game) {
   const worldGrid = h('div', { class: 'ob-worlds' }, worlds.map((k) => k.el));
 
   const milestones = obs.MILESTONES.map((m) => {
-    const el = h('div', { class: 'ob-tile' }, h('span', { class: 'at' }, `${m.stars} ${m.stars === 1 ? 'star' : 'stars'}`), h('span', { class: 'text' }, m.text));
+    const el = h('div', { class: 'ob-tile' }, h('span', { class: 'at' }, `${m.stars} ${m.stars === 1 ? 'star' : 'stars'}`), glyph('observatory', 'star'), h('span', { class: 'text' }, m.text));
     return { m, el };
   });
   const milestoneBox = h('div', { class: 'box' }, h('h3', {}, 'Milestones'),
@@ -114,7 +110,7 @@ export function buildObservatory(game) {
   const instruments = obs.INSTRUMENTS.map((u) => {
     const price = h('span', { class: 'cost' });
     const el = h('button', { class: 'upgrade', onclick: () => obs.buyInstrument(S(), u.id) },
-      h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text), price);
+      glyph('observatory', u.id), h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text), price);
     return { u, el, price };
   });
   const instrumentGroup = h('div', { class: 'group' }, h('h3', {}, 'Instruments'),
@@ -195,10 +191,11 @@ export function buildObservatory(game) {
         : `Lens ${level} of ${k.w.lens.length}.`);
     }
 
-    constellations.forEach(({ w, stars, links }) => {
+    constellations.forEach(({ w, stars, links }, i) => {
       const n = o.stars[w.id];
+      attr(figures[i], 'style', `--fig:${mix('#0e1430', WORLD_COLOUR[w.id], 0.03 + 0.2 * n / obs.BAL.stars)}`);
       stars.forEach((g, k) => { setClass(g, 'lit', k < n); setClass(g, 'next', k === n); });
-      links.forEach((l, k) => setClass(l, 'lit', k < links.length - 1 ? k + 1 < n : n > 5));
+      links.forEach((l) => setClass(l.el, 'lit', n >= l.needs));
     });
     tubes.forEach((t, i) => {
       showSvg(t.g, i < count);

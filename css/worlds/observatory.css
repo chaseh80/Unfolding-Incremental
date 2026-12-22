@@ -113,12 +113,8 @@ html:has(section.ob:not([hidden])) { background: #060813; }
 .ob .upgrade.owned .name { color: #fff; }
 
 /* --- The scene frame and its main control -------------------------------------- */
-.ob-scene { position: relative; width: min(100vw, 1600px); margin: 6px 0 14px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 420; text-align: left; }
-.ob-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
 .ob-scene .r { font: 400 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: var(--dim); }
 .ob-scene .w { font: 600 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: #fff; }
-.ob-scene .dark { fill: #03040a; }
-.ob-scene .rim { filter: drop-shadow(-2px 0 0 #f2e3a0); }
 
 .ob-bar { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; }
 .ob-bar .row { position: relative; display: block; margin: 0; }
@@ -152,14 +148,10 @@ html:has(section.ob:not([hidden])) { background: #060813; }
 .ob-tile.lit .text { color: var(--ink); }
 
 /* The sky */
-.ob-scene .sky { fill: #060813; }
-.ob-scene .sky.b { fill: #090d1c; }
-.ob-scene .sky.c { fill: #0d1330; }
-.ob-scene .dust { fill: #3c4260; }
-.ob-scene .hill.far { fill: #0a1022; }
-.ob-scene .hill.near { fill: #03040a; filter: drop-shadow(0 -2px 0 #1c2644); }
-.ob-scene .scopes { fill: #03040a; filter: drop-shadow(-2px 0 0 #a89c58); }
-.ob-scene .scopes .legs { fill: none; stroke: #03040a; stroke-width: 4; }
+.ob-scene .scopes { fill: #03040a; }
+.ob-scene .scopes .lt { fill: #a89c58; }
+.ob-scene .scopes .lens { fill: #fff6c8; }
+.ob-scene .scopes .legs { fill: none; stroke: #03040a; stroke-width: 4; filter: drop-shadow(-2px 0 0 #a89c58); }
 .ob-scene .tube { transform-origin: 0 0; transition: transform 1.4s ease-in-out; }
 .ob-scene .link { stroke: #232a48; stroke-width: 1.5; stroke-dasharray: 3 5; }
 .ob-scene .link.lit { stroke: var(--c); stroke-width: 2; stroke-dasharray: none; opacity: 0.85; }
@@ -188,10 +180,8 @@ html:has(section.ob:not([hidden])) { background: #060813; }
    bright. After it, nodes in reach brighten, ones you can afford glow, and
    taken ones burn pale gold with their links lit. */
 .ob-sky { margin: 0; }
-.ob-tree { position: relative; width: min(100vw, 1600px); margin: 6px 0 -6px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 700; background: linear-gradient(180deg, #010106 0%, #04050e 55%, #060813 100%); }
-.ob-tree > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.ob-tree .sky { fill: transparent; }
-.ob-tree .far { fill: #2a2f48; }
+.ob-tree { position: relative; width: min(100vw, 1600px); margin: 6px 0 -6px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 700; }
+.ob-tree > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; clip-path: inset(0 -480px); }
 .ob-tree .thread { stroke: #1c2240; stroke-width: 1; stroke-dasharray: 2 6; }
 .ob-tree .top-halo { fill: #fff6c8; opacity: 0.12; }
 .ob-tree .top-spike { fill: #fff6c8; opacity: 0.85; }
@@ -204,7 +194,6 @@ html:has(section.ob:not([hidden])) { background: #060813; }
 .ob-tree .node .ring.edge { stroke-dasharray: 3 3; }
 .ob-tree .node .halo { fill: #fff6c8; opacity: 0; }
 
-.ob-tree.live .far { fill: #343a58; }
 .ob-tree.live .link { stroke: #2c3458; }
 .ob-tree.live .node .dot, .ob-tree.live .node .spike { fill: #4a5274; }
 .ob-tree.live .node .ring { stroke: #4a5274; }

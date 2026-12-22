@@ -67,6 +67,7 @@ Then open http://localhost:8321.
 
 - `src/game.js`, `src/atlas.js`, `src/eclipse.js`, `src/observatory.js`, `src/worlds/`: the whole game with no page attached. Each world's tunable numbers sit in one `BAL` block at the top of its file.
 - `src/ui/`: the page and saving. `parts.js` has the pieces every world uses.
+- `src/ui/art/`: every scene. `kit.js` has the drawing tools; one file for each world's main scene; `layers.js` for the Atlas, Eclipse, Observatory and Nova; `bands.js` for the strip at the head of each sub-tab; `glyphs.js` for the picture on every tile. All of it is drawn in code, with no image files.
 - `src/ui/pictures.js`: the small pictures in the Embers, Kelp and Age boxes, which grow with their number.
 - `src/core/`: big numbers, cost curves, saves.
 - `vendor/break_eternity.esm.js`: [break_eternity.js](https://github.com/Patashu/break_eternity.js) 2.2.1 (MIT), for numbers past 1e308. Changed here for speed, results identical: the constructor sets its fields directly, and `add`, `mul`, `div` and `cmp` have short paths for the common cases. The changes are marked `(Manifold)`; put them back if the library is ever updated.

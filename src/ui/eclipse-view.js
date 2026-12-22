@@ -2,9 +2,11 @@
 // A black disc with a corona that grows with the corona you have found. The
 // Eclipse itself is the button in the scene. Look is in css/worlds/eclipse.css.
 import { h, setText, setShown, setClass, confirmBox } from './dom.js';
+import { glyph } from './art/glyphs.js';
 import { subTabs } from './parts.js';
 import { formatInt, formatTime } from '../core/num.js';
-import { attr, showSvg, dec, rng, makeScene, mainBar } from './scene.js';
+import { dec, mainBar } from './scene.js';
+import { eclipseSky, worldBand } from './art/layers.js';
 import * as ecl from '../eclipse.js';
 import { unlocked, BAL as obsBAL } from '../observatory.js';
 
@@ -12,38 +14,6 @@ const whole = (x) => formatInt(x);
 
 const RINGS = [88, 99, 111, 125, 140, 155, 170];
 const RAYS = 36;
-
-function eclipseSvg() {
-  const r = rng(5);
-  const cx = 800;
-  const cy = 176;
-  const pt = (a, rad) => `${(cx + Math.cos(a) * rad).toFixed(1)} ${(cy + Math.sin(a) * rad).toFixed(1)}`;
-  let dust = '';
-  for (let i = 0; i < 60; i++) {
-    dust += `<circle class="dust" cx="${(r() * 1600).toFixed(0)}" cy="${(r() * 400).toFixed(0)}" r="${r() > 0.9 ? 2.2 : 1.3}"/>`;
-  }
-  // Streamers, spread round the disc by the golden angle so any count looks even.
-  let rays = '';
-  for (let i = 0; i < RAYS; i++) {
-    const a = ((i * 137.508) % 360) * Math.PI / 180;
-    const len = 120 + r() * 170;
-    const w = 0.035 + r() * 0.03;
-    rays += `<path class="ray ${i % 2 ? 'b' : 'a'}" id="ec-ray${i}" d="M${pt(a - w, 80)} L${pt(a, 80 + len)} L${pt(a + w, 80)} Z"/>`;
-  }
-  const rings = RINGS.map((rad, i) => `<circle class="ring r${i}" id="ec-ring${i}" cx="${cx}" cy="${cy}" r="${rad}"/>`).reverse().join('');
-  const edge = -35 * Math.PI / 180;
-  return `<svg viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <rect class="sky" width="1600" height="420"/>
-  ${dust}
-  ${rays}
-  ${rings}
-  <circle class="disc" cx="${cx}" cy="${cy}" r="80"/>
-  <path class="lip" d="M${pt(-80 * Math.PI / 180, 80)} A80 80 0 0 1 ${pt(10 * Math.PI / 180, 80)}"/>
-  <circle class="glint-halo" cx="${(cx + Math.cos(edge) * 80).toFixed(1)}" cy="${(cy + Math.sin(edge) * 80).toFixed(1)}" r="15"/>
-  <circle class="glint" cx="${(cx + Math.cos(edge) * 80).toFixed(1)}" cy="${(cy + Math.sin(edge) * 80).toFixed(1)}" r="6"/>
-  <rect class="ground" y="404" width="1600" height="16"/>
-</svg>`;
-}
 
 export function buildEclipse(game) {
   const S = () => game.state;
@@ -68,21 +38,14 @@ export function buildEclipse(game) {
     h('div', { class: 'ec-stat' }, coronaAmount, h('span', {}, 'corona')),
     h('div', { class: 'ec-stat' }, foundText, h('span', {}, 'found in total')));
 
-  const sc = makeScene('ec-scene', eclipseSvg());
-  const scene = sc.el;
-  const rings = RINGS.map((_, i) => sc.q('#ec-ring' + i));
-  const rays = Array.from({ length: RAYS }, (_, i) => sc.q('#ec-ray' + i));
+  // The drawing is in art/layers.js.
+  const art = eclipseSky(RINGS, RAYS);
+  const scene = art.el;
   const main = mainBar('ec', tryEclipse, 'B');
   scene.append(main.el);
 
-  function updateScene(total) {
-    // How far the corona has grown: 0 at none, 1 at ten thousand.
-    const f = Math.min(1, dec(total.add(1)) / 4);
-    const nRings = 2 + Math.round(f * (RINGS.length - 2));
-    const nRays = 6 + Math.round(f * (RAYS - 6));
-    rings.forEach((el, i) => showSvg(el, i < nRings));
-    rays.forEach((el, i) => showSvg(el, i < nRays));
-  }
+  // How far the corona has grown: 0 at none, 1 at ten thousand.
+  const updateScene = (total, lit) => art.update(Math.min(1, dec(total.add(1)) / 4), lit);
 
   const needWorlds = h('p', { class: 'desc' });
   const needNode = h('p', { class: 'desc' });
@@ -111,7 +74,7 @@ export function buildEclipse(game) {
       const price = h('span', { class: 'cost' });
       const hint = h('span', { class: 'hint' });
       const el = h('button', { class: 'upgrade', onclick: () => clickUpgrade(u) },
-        h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text),
+        glyph('eclipse', u.id), h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text),
         u.charged ? h('span', { class: 'ctext' }, chargedText(u.charged)) : null, price, hint);
       return { u, el, price, hint };
     });
@@ -127,7 +90,7 @@ export function buildEclipse(game) {
     const price = h('span', { class: 'cost' });
     const note = h('p', { class: 'desc' });
     const el = h('button', { class: 'upgrade', onclick: () => ecl.buyExpansion(S(), x.world) },
-      h('span', { class: 'name' }, x.name), h('span', { class: 'text' }, x.text), progress, price);
+      glyph('eclipse', 'x_' + x.world), h('span', { class: 'name' }, x.name), h('span', { class: 'text' }, x.text), progress, price);
     const group = h('div', { class: 'group' }, h('h3', {}, 'Expansion'), note, h('div', { class: 'grid' }, el));
     return { x, el, progress, price, note, group };
   });
@@ -139,13 +102,13 @@ export function buildEclipse(game) {
     const cards = ecl.WORLD_UPGRADES.filter((u) => u.world === w.id).map((u) => {
       const price = h('span', { class: 'cost' });
       const el = h('button', { class: 'upgrade', onclick: () => ecl.buyWorldUpgrade(S(), u.id) },
-        h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text), price);
+        glyph('eclipse', u.id), h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text), price);
       return { u, el, price };
     });
     const el = h('div', { class: 'group' }, h('h3', {}, 'Upgrades'), note, h('div', { class: 'grid' }, cards.map((k) => k.el)));
     const exp = expCards.find((k) => k.x.world === w.id);
     const panel = h('div', { class: 'panel ec-world', 'data-g': w.id },
-      h('h2', { class: 'ec-world-name' }, w.name), exp ? exp.group : null, el);
+      worldBand(w.id, '#040305'), h('h2', { class: 'ec-world-name' }, w.name), exp ? exp.group : null, el);
     return { w, el, note, cards, panel };
   });
 
@@ -159,7 +122,7 @@ export function buildEclipse(game) {
   const aperturePrice = h('span', { class: 'cost' });
   const apertureText = h('span', { class: 'text' });
   const apertureCard = h('button', { class: 'upgrade', onclick: () => ecl.buyAperture(S()) },
-    h('span', { class: 'name' }, 'Aperture'), apertureText, aperturePrice);
+    glyph('eclipse', 'aperture'), h('span', { class: 'name' }, 'Aperture'), apertureText, aperturePrice);
   const apertureGroup = h('div', { class: 'group' }, h('h3', {}, 'Repeatable'),
     h('div', { class: 'grid' }, apertureCard));
 
@@ -192,7 +155,7 @@ export function buildEclipse(game) {
     tabs.update((t) => t.open(e));
     setText(coronaAmount, whole(e.corona));
     setText(foundText, whole(e.totalCorona));
-    updateScene(e.totalCorona);
+    updateScene(e.totalCorona, d.lit);
     setShown(endNotice, e.count >= 1 && !unlocked(s));
 
     const dark = ecl.WORLDS.filter((w, i) => !d.lit[i]).map((w) => w.name);

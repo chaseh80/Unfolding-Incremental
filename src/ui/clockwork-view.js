@@ -7,9 +7,12 @@
 // The train is set by clicking: pick a cog in the scene, then pick a gear from
 // the tray under it. Each gear's tile in the tray also levels it up.
 import { h, setText, setGlow, setShown, setClass, setDisabled, confirmBox } from './dom.js';
+import { chimesBand, springsBand, partsBand, pieces } from './art/bands.js';
+import { glyph } from './art/glyphs.js';
 import { format, formatInt, formatMult, formatTime } from '../core/num.js';
 import { upgradeGrid, subTabs, breakdown, shineStat, speedLabel } from './parts.js';
-import { attr, showSvg, makeScene, mainBar } from './scene.js';
+import { mainBar } from './scene.js';
+import { movement } from './art/clockwork.js';
 import * as cw from '../worlds/clockwork.js';
 import { paceMult } from '../worlds/links.js';
 
@@ -83,64 +86,11 @@ function partIcon(id) {
     for (let x = -32; x <= 28; x += 12) dark('path', { d: `M${x} -16 L${x + 8} 16`, 'stroke-width': 3, class: 'dark line' });
     metal('rect', { x: -48, y: -5, width: 96, height: 10 });
   } else if (id === 'pinion') { metal('path', { d: cogPath(6, 30, 19) }); dark('circle', { r: 6 }); }
-  else if (id === 'dial') {
-    metal('circle', { r: 44 }); dark('circle', { r: 37 });
-    for (let i = 0; i < 12; i++) metal('rect', { x: -1.5, y: -35, width: 3, height: 7, transform: `rotate(${i * 30})` });
-    metal('path', { d: 'M0 0 L0 -26 M0 0 L16 8', 'stroke-width': 4, class: 'metal ring' });
-  } else { el.append(svgEl('circle', { r: 40, class: 'gap' })); }
+  else { el.append(svgEl('circle', { r: 40, class: 'gap' })); }
   return el;
 }
 
 const SHORT = { brass: 'Brass', fly: 'Flywheel', gov: 'Governor', ratchet: 'Ratchet', idler: 'Idler', esc: 'Escapement', worm: 'Worm', pinion: 'Pinion' };
-
-// --- The scene ---------------------------------------------------------------
-// 1600 x 420. Back to front: the plate, big slow cogs, the arbor bar the train
-// sits on, a balance wheel and a mainspring barrel, the bell rail and the bench.
-
-function spiral(turns, r0, r1) {
-  const pts = [];
-  const n = turns * 24;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    const a = t * turns * Math.PI * 2;
-    const r = r0 + (r1 - r0) * t;
-    pts.push(`${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`);
-  }
-  return `M${pts.join('L')}`;
-}
-
-const MAX_BELLS = cw.CHIMES.length;
-
-function movementSvg() {
-  const big = (x, y, teeth, outer, inner, t, rev, cls) =>
-    `<g transform="translate(${x} ${y})"><g class="spin ${rev ? 'rev' : ''}" style="--t:${t}s"><path class="${cls}" d="${cogPath(teeth, outer, inner)}"/><circle class="${cls} deep" r="${inner * 0.62}"/><circle class="plate" r="${inner * 0.22}"/></g></g>`;
-  const bells = Array.from({ length: MAX_BELLS }, (_, i) =>
-    `<g class="bell" id="cw-bell${i}"><rect class="hang" x="-1.5" y="0" width="3" height="16"/><path class="shell" d="M-16 50 L-12 30 Q-12 16 0 16 Q12 16 12 30 L16 50 Z"/><circle class="clap" cy="54" r="4"/></g>`).join('');
-  const screws = [40, 330, 1270, 1560].map((x) =>
-    `<g transform="translate(${x} 184)"><circle class="screw" r="9"/><rect class="slot" x="-7" y="-1.5" width="14" height="3" transform="rotate(35)"/></g>`).join('');
-  return `<svg viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <rect class="plate" width="1600" height="420"/>
-  <g class="bg">
-    ${big(60, 340, 20, 168, 150, 140, false, 'bgcog')}
-    ${big(1560, 330, 22, 186, 167, 160, true, 'bgcog')}
-    ${big(380, 30, 14, 104, 92, 90, true, 'bgcog far')}
-    ${big(1250, 20, 14, 98, 86, 100, false, 'bgcog far')}
-    ${big(780, 410, 16, 96, 84, 110, false, 'bgcog far')}
-  </g>
-  <rect class="arbor" y="160" width="1600" height="48"/>
-  <rect class="arbor-edge" y="160" width="1600" height="4"/>
-  ${screws}
-  <g transform="translate(180 184)"><path class="spring-line" d="${spiral(4, 10, 54)}"/>
-    <g class="front"><g class="rock"><circle class="wheel-ring" r="70"/><rect class="wheel-bar" x="-70" y="-5" width="140" height="10"/><rect class="wheel-bar" x="-5" y="-70" width="10" height="140"/><circle class="wheel-hub" r="13"/><circle class="plate" r="4"/></g></g></g>
-  <g transform="translate(1420 184)"><g class="front"><g class="spin" style="--t:120s"><circle class="barrel" r="72"/><path class="spring-coil" d="${spiral(3.5, 14, 56)}"/><rect class="wheel-bar" x="-11" y="-11" width="22" height="22"/></g></g></g>
-  <rect class="rail" width="1600" height="56"/>
-  <rect class="edge" y="56" width="1600" height="4"/>
-  <text class="r" x="40" y="35">CHIMES</text>
-  ${bells}
-  <rect class="rail" y="364" width="1600" height="56"/>
-  <rect class="edge" y="360" width="1600" height="4"/>
-</svg>`;
-}
 
 export function buildClockwork(game) {
   const S = () => game.state;
@@ -181,9 +131,9 @@ export function buildClockwork(game) {
 
   // --- Movement: the scene ---------------------------------------------------
 
-  const sc = makeScene('cw-scene', movementSvg());
-  const scene = sc.el;
-  const bells = Array.from({ length: MAX_BELLS }, (_, i) => sc.q('#cw-bell' + i));
+  // The drawing is in art/clockwork.js; the train is laid over it here.
+  const art = movement(cw.CHIMES.length);
+  const scene = art.el;
 
   const sockets = [];
   for (let i = 0; i < cw.BAL.maxSockets; i++) {
@@ -206,17 +156,7 @@ export function buildClockwork(game) {
     main.set({ shown: !!k.seen.rewind, label: ready ? `Rewind for ${whole(d.springGain)} springs` : 'Rewind', enabled: ready, hotkey: true });
   }
 
-  function updateScene(k, d) {
-    setClass(scene, 'running', k.wound);
-    const cap = cw.chimeCap(S());
-    const n = Math.min(cap, MAX_BELLS);
-    bells.forEach((b, i) => {
-      showSvg(b, i < n);
-      if (i >= n) return;
-      attr(b, 'transform', `translate(${(800 + (i - (n - 1) / 2) * 100).toFixed(0)} 56)`);
-      setClass(b, 'lit', k.wound && i < d.chimes);
-    });
-  }
+  const updateScene = (k, d) => art.update(k, d, cw.chimeCap(S()));
 
   // The tray: one tile per gear, to fit it and to level it.
   const tray = cw.GEARS.map((g) => {
@@ -321,11 +261,12 @@ export function buildClockwork(game) {
   }
   const parts = cw.COMPLICATIONS.map((c) => {
     const where = h('span', { class: 'where' });
-    const el = h('div', { class: 'cw-gear', onclick: () => cw.fitComplication(S(), slot, c.id) }, partIcon('dial'),
+    const el = h('div', { class: 'cw-gear', onclick: () => cw.fitComplication(S(), slot, c.id) }, glyph('clockwork', c.id),
       h('div', { class: 'info' }, h('b', {}, c.name), h('span', { class: 'text' }, c.text), where));
     return { c, el, where };
   });
-  const partsPanel = h('div', { class: 'panel' },
+  const face = partsBand(cw.COMPLICATION_SLOTS);
+  const partsPanel = h('div', { class: 'panel' }, face.el,
     h('div', { class: 'box' }, h('h3', {}, 'Complications'),
       h('p', { class: 'desc' }, 'A part gets stronger the longer it stays fitted, through rewinds too. Moving it resets it.'),
       h('div', { class: 'cw-slots' }, slots.map((s) => s.el)),
@@ -333,6 +274,7 @@ export function buildClockwork(game) {
 
   function updateParts(k) {
     const open = cw.complicationSlots(S());
+    face.set(open);
     if (slot >= open) slot = 0;
     slots.forEach((s, i) => {
       setShown(s.el, i < open);
@@ -356,19 +298,23 @@ export function buildClockwork(game) {
   const chimeTiles = cw.CHIMES.map((p) => {
     const name = h('b');
     const text = h('span', { class: 'text' });
-    const el = h('div', { class: 'cw-tile' }, h('span', { class: 'at' }, `${whole(p.rate)} / s`), name, text);
-    return { p, el, name, text };
+    const pic = glyph('clockwork', p.id);
+    const el = h('div', { class: 'cw-tile' }, h('span', { class: 'at' }, `${whole(p.rate)} / s`), pic, name, text);
+    return { p, el, name, text, pic };
   });
-  const chimesPanel = h('div', { class: 'panel' },
+  const peal = chimesBand(cw.CHIMES.length);
+  const chimesPanel = h('div', { class: 'panel' }, peal.el,
     h('div', { class: 'box' }, h('h3', {}, 'Chimes'),
       h('div', { class: 'cw-tiles' }, chimeTiles.map((t) => t.el))));
 
   function updateChimes(k, d) {
+    peal.set(d.chimes);
     const cap = cw.chimeCap(S());
     chimeTiles.forEach((t, i) => {
       setShown(t.el, i <= k.bestChimes && i < cap);
       setClass(t.el, 'lit', i < d.chimes);
       setClass(t.el, 'unknown', i >= k.bestChimes);
+      setShown(t.pic, i < k.bestChimes);
       setText(t.name, i < k.bestChimes ? t.p.name : '???');
       setText(t.text, i < k.bestChimes ? t.p.text : '');
     });
@@ -384,13 +330,16 @@ export function buildClockwork(game) {
     unit: 'springs',
     seen: () => K().seen,
     shownKey: 'springCards',
+    art: 'clockwork',
     note: (u) => cw.needText(u),
     blocked: (u) => !cw.needMet(S(), u),
   });
-  const springPanel = h('div', { class: 'panel cw-copper' },
+  const coils = springsBand();
+  const springPanel = h('div', { class: 'panel cw-copper' }, coils.el,
     h('div', { class: 'box' }, h('h3', {}, 'Springs'), springText), springGrid.el);
 
   function updateSprings(k, d) {
+    coils.set(pieces(k.springs, 1.5));
     const self = S().atlas.nodes.k_spring ? `, +${format(d.springGain.mul(cw.BAL.passiveSpringPerSecond * pace()), 1)} per second` : '';
     setGlow(springText, `[Ticks ×${format(d.springBed, 2)}]${self}`);
     springGrid.update();

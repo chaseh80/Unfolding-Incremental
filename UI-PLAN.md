@@ -198,3 +198,22 @@ Chase: everything should be in the new design. Same recipe again; the shared lay
 - The confirm dialog opens inside the tab that is showing, so it takes that world's colours and buttons: square, a border in the world's accent, a faint tint of it behind, a hard black shadow (rules at the end of `css/style.css`).
 - Embers now reads "Multiplying heat by N due to T spent building.", Chase's wording.
 - The `.cw`, `.atl`, `.ec`, `.ob` and `.op` section classes are the CSS scopes. The old `.star-accent`, `.corona-accent` and `.sky-accent` rules in `css/style.css` are no longer used.
+
+### The art, finished (v0.20, 2026-12-21, branch `experimental`)
+
+Chase: he likes the style but it is "lacking" in completeness, and asked for a full reworking that keeps the style and every rule. What was missing, and the rule each gap became:
+
+- **One light in every scene.** Fire, moon, low sun, the crystal itself, the eclipse. Every shape carries its lit side toward it, drawn as a second copy of the shape peeking out (`rim` in `src/ui/art/kit.js`), not as a CSS filter on something that moves.
+- **No cut edges.** A scene starts and ends in the page's own colour (`--page`), and the drawing carries on 480 past both sides, so a wide window shows more of the place. Draw backdrops from `X0` to `X1`.
+- **What you own is in the picture.** Logs for kindling, the bellows once unlocked, the damper turning with its slider, springs on the bench, fulgurite in the ground, routes on the Atlas map, a lamp in each world's silhouette under the eclipse while it shines. Milestones bring in the seal, the boat, the lighthouse, the deer and the owl. Nothing appears before it is unlocked.
+- **Every sub-tab opens on a strip of scenery** (`bands.js`) about the thing on that tab, which fills as you gain it.
+- **Every tile has its own picture** (`glyphs.js`): three flat tones made from the tile's accent, dim until affordable, bright once it counts. A new upgrade needs one; add it to `SET` under its id.
+- **The Atlas is a folded map.** A panel for each world; unopened ones stay in shadow.
+- Still true: flat shapes, hard edges, no gradients, no outlines on decoration, slow loops only, nothing flickers, everything stops under reduced motion, Options has no art.
+- Many small pieces of one colour go in a single path (`sorter`, `boxPath`, `shapePath`). Frame rate is unchanged from v0.19: 60 on every main tab, late save, 1920 x 1080, headless Edge.
+
+Chase on v0.20: "a direct upgrade", with two notes, both fixed in v0.21:
+
+- **No animals with eyes looking at you.** The owl glides past now, and its tile has no face. Creatures are silhouettes, seen from the side or from behind.
+- **A constellation has to match the figure under it.** Each one's eight stars sit on its figure's corners and joints and the lines trace it. Stars, lines and figure are kept together in `CONSTELLATION` in `src/ui/art/layers.js`; change them together.
+- **Not too many lines** (v0.22). The Atlas map had rings, spokes, degree marks and every owned route at once: "annoying to look at". It is now panels, worlds, a few stars and one line joining them; a world's routes show only while its emblem is pointed at (not its Fold button).

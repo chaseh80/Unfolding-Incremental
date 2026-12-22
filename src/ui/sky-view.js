@@ -4,7 +4,8 @@
 // Nodes come from src/sky.js. Look is in css/worlds/observatory.css.
 import { h, setText, setShown, setClass } from './dom.js';
 import { formatInt } from '../core/num.js';
-import { rng, makeScene } from './scene.js';
+import { makeScene } from './scene.js';
+import { deepSky } from './art/layers.js';
 import * as nova from '../nova.js';
 import { NODES, NODE, ROOTS, ROOT_X, ROOT_Y, SKY_W, SKY_H, nodeText } from '../sky.js';
 
@@ -20,13 +21,6 @@ function where(id) {
 }
 
 function treeSvg() {
-  const r = rng(77);
-  // The far sky: hundreds of faint stars, thicker toward the bottom.
-  let field = '';
-  for (let i = 0; i < 420; i++) {
-    const y = Math.pow(r(), 0.8) * SKY_H;
-    field += `<circle class="far" cx="${(r() * SKY_W).toFixed(0)}" cy="${y.toFixed(0)}" r="${r() > 0.94 ? 1.6 : 0.9}"/>`;
-  }
   // Faint threads from each constellation up into the sky.
   const threads = ROOTS.map((_, i) => `<line class="thread" x1="${ROOT_X(i).toFixed(0)}" y1="${SKY_H}" x2="${ROOT_X(i).toFixed(0)}" y2="${ROOT_Y - 60}"/>`).join('');
   const links = [];
@@ -43,8 +37,7 @@ function treeSvg() {
     return `<g class="node ${n.kind}" data-id="${n.id}" transform="translate(${n.x} ${n.y})"><circle class="hit" r="${size + 12}"/><circle class="halo" r="${size + 6}"/>${ring}${spike}<circle class="dot" r="${size}"/></g>`;
   }).join('');
   return `<svg viewBox="0 0 ${SKY_W} ${SKY_H}" preserveAspectRatio="xMidYMid meet">
-  <rect class="sky" width="${SKY_W}" height="${SKY_H}"/>
-  ${field}
+  ${deepSky(SKY_H)}
   ${threads}
   <g class="top"><circle class="top-halo" cx="800" cy="58" r="34"/><path class="top-spike" transform="translate(800 58)" d="${SPIKE(30)}"/><circle class="top-dot" cx="800" cy="58" r="7"/></g>
   ${links.join('')}

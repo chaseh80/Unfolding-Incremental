@@ -111,12 +111,8 @@ html:has(section.nv:not([hidden])) { background: #05030a; }
 .nv .upgrade.owned .name { color: #fff; }
 
 /* --- The scene frame and its main control -------------------------------------- */
-.nv-scene { position: relative; width: min(100vw, 1600px); margin: 6px 0 14px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 420; text-align: left; }
-.nv-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
 .nv-scene .r { font: 400 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: var(--dim); }
 .nv-scene .w { font: 600 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: #fff; }
-.nv-scene .dark { fill: #000000; }
-.nv-scene .rim { filter: drop-shadow(-2px 0 0 #ffd9a8); }
 
 .nv-bar { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; }
 .nv-bar .row { position: relative; display: block; margin: 0; }
@@ -127,19 +123,26 @@ html:has(section.nv:not([hidden])) { background: #05030a; }
 @media (prefers-reduced-motion: reduce) { .nv-scene * { animation: none !important; transition: none !important; } }
 
 /* --- The scene: one star, its shells and rays --------------------------------- */
-.nv-scene .sky { fill: #05030a; }
-.nv-scene .dust { fill: #4a4260; }
-.nv-scene .shell.s2 { fill: #1a0d22; transform-origin: 800px 190px; transform: scale(calc(0.25 + var(--f, 0) * 0.75)); }
-.nv-scene .shell.s1 { fill: #3a1640; transform-origin: 800px 190px; transform: scale(calc(0.25 + var(--f, 0) * 0.75)); }
-.nv-scene .rays { transform-origin: 800px 190px; transform: scale(calc(0.2 + var(--f, 0) * 0.8)); }
-.nv-scene .ray.a { fill: #5a2450; }
-.nv-scene .ray.b { fill: #82406e; }
+.nv-scene .shell, .nv-scene .shards, .nv-scene .core-halo { transform-origin: 800px 186px; transform: scale(calc(0.25 + var(--f, 0) * 0.75)); }
+.nv-scene .shell.s3 { fill: #110818; }
+.nv-scene .shell.s2 { fill: #1f0e2a; }
+.nv-scene .shell.s1 { fill: #3a1640; }
+.nv-scene .rays { transform-origin: 800px 186px; transform: scale(calc(0.2 + var(--f, 0) * 0.8)); }
+.nv-scene .ray.a { fill: #4a1e44; }
+.nv-scene .ray.b { fill: #6e3460; }
+.nv-scene .ray.lit { fill: #82406e; }
+.nv-scene .bit { fill: #82406e; }
 .nv-scene .core-halo { fill: #ff9ad5; opacity: 0.35; }
 .nv-scene .core { fill: #fff6fb; }
-.nv-scene.ready .ray.a { fill: #c0508a; }
-.nv-scene.ready .ray.b { fill: #ffb0dc; }
-.nv-scene.ready .shell.s1 { fill: #6a2058; }
-.nv-scene.ready .core-halo { opacity: 0.6; animation: nv-breathe 4s ease-in-out infinite; }
+.nv-scene .orb .day { opacity: calc(0.25 + var(--day, 0) * 0.75); }
+.nv-scene.ready .shell.s3 { fill: #1c0c26; }
+.nv-scene.ready .shell.s2 { fill: #3c1440; }
+.nv-scene.ready .shell.s1 { fill: #7a2562; }
+.nv-scene.ready .ray.a { fill: #9c3c78; }
+.nv-scene.ready .ray.b { fill: #c0508a; }
+.nv-scene.ready .ray.lit { fill: #ffb0dc; }
+.nv-scene.ready .bit { fill: #ffb0dc; }
+.nv-scene.ready .core-halo { opacity: 0.75; animation: nv-breathe 4s ease-in-out infinite; }
 @keyframes nv-breathe { 50% { opacity: 0.85; } }
 @media (prefers-reduced-motion: reduce) { .nv-scene * { animation: none !important; } }
 

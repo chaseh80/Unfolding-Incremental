@@ -259,8 +259,10 @@ html:has(section.sf:not([hidden])) { background: #060a12; }
 
 /* --- The scene --------------------------------------------------------------- */
 
-.sf-scene { position: relative; width: min(100vw, 1600px); margin: 6px 0 0 50%; transform: translateX(-50%); aspect-ratio: 1600 / 384; }
-.sf-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
+.sf .sf-scene { margin-bottom: 0; aspect-ratio: 1600 / 384; }
+.sf-scene.clear .weather { display: none; }
+.sf-scene .crop { transform-origin: 0 300px; animation: sf-lean 6s ease-in-out infinite alternate; }
+@keyframes sf-lean { from { transform: skewX(0); } to { transform: skewX(-7deg); } }
 .sf-aimdetail { margin: 10px auto 0; font-size: 14px; color: var(--ink); max-width: 900px; }
 
 .sf-scene .n { font: 600 14px 'Josefin', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; fill: #e8eefc; text-anchor: middle; }
@@ -324,3 +326,13 @@ html:has(section.sf:not([hidden])) { background: #060a12; }
 @media (prefers-reduced-motion: reduce) {
   .sf-scene * { animation: none !important; }
 }
+
+/* The strips at the head of the sub-tabs (art/bands.js). */
+.sf-strip-peals .p { --bolt-ink: #141b38; }
+.sf-strip-peals .p.on { --bolt-ink: #f4f8ff; }
+.sf-strip-peals .p .live { display: none; }
+.sf-strip-peals .p.on .live { display: block; }
+
+/* Stormfront's accent is its bolt; fulgurite's is gold. */
+.sf { --accent: var(--bolt); }
+.sf .gold { --accent: var(--gold); }

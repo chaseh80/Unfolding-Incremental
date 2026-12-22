@@ -1,8 +1,10 @@
 // Everything you see while looking at Tidewater.
-import { h, setText, setGlow, setShown, setClass, confirmBox } from './dom.js';
+import { h, setText, setGlow, setShown, confirmBox } from './dom.js';
+import { linesBand, driftBand, pieces } from './art/bands.js';
 import { Decimal, format, formatInt, formatMult } from '../core/num.js';
 import { upgradeGrid, feedRow, subTabs, pointList, resetBox, breakdown, shineStat, dial, real, speedLabel } from './parts.js';
-import { REDUCED, f0, attr, showSvg, dec, rng, makeScene, mainBar } from './scene.js';
+import { mainBar } from './scene.js';
+import { shore } from './art/tidewater.js';
 import { kelpBed } from './pictures.js';
 import * as tw from '../worlds/tidewater.js';
 import { paceMult } from '../worlds/links.js';
@@ -66,97 +68,25 @@ export function buildTidewater(game) {
   // rises and falls with the tide; pools fill with brine; salt banks up at the
   // far end. Drawn once; after that only heights, counts and classes move.
 
-  const MAXL = LINES.length;
   const short = (n) => {
     if (n < 1e4) return n.toLocaleString('en-US');
     const e = Math.floor(Math.log10(n));
     return `${+(n / 10 ** e).toFixed(1)}e${e}`;
   };
-  const slopeY = (x) => 372 - ((x - 380) * 110) / 720;
-  const wave = (y, k) => `<g class="wv w${k}"><path d="M-120 ${y} ${'q15 -8 30 0 t30 0 '.repeat(30)}V420H-120Z"/></g>`;
-
-  function shoreSvg() {
-    const r = rng(11);
-    let s = '<svg viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
-    // Sky: flat bands, a few stars, the moon.
-    s += '<rect width="1600" height="420" fill="#08111a"/><rect y="70" width="1600" height="80" fill="#0b1824"/><rect y="150" width="1600" height="80" fill="#0e2030"/><rect y="230" width="1600" height="190" fill="#12293b"/>';
-    for (let i = 0; i < 26; i++) s += `<rect x="${f0(r() * 1600)}" y="${f0(r() * 190)}" width="${r() > 0.7 ? 3 : 2}" height="${r() > 0.7 ? 3 : 2}" fill="#dfeaf0" opacity="${(0.3 + r() * 0.5).toFixed(2)}"/>`;
-    s += '<g id="tw-halos" fill="#e6eef2"><circle cx="420" cy="96" r="112" opacity=".04"/><circle cx="420" cy="96" r="92" opacity=".05"/><circle cx="420" cy="96" r="72" opacity=".06"/><circle cx="420" cy="96" r="52" opacity=".08"/></g>';
-    s += '<circle cx="420" cy="96" r="34" fill="#e9eef0"/><circle cx="408" cy="86" r="7" fill="#cdd8dc"/><circle cx="432" cy="106" r="5" fill="#cdd8dc"/><circle cx="426" cy="80" r="3" fill="#cdd8dc"/>';
-    // The sea, three bands of it, rising and falling as one.
-    s += '<g id="tw-sea">' + wave(270, 1).replace('<path', '<path fill="#3a86ad"') + '<rect y="282" width="1600" height="120" fill="#3a86ad"/>'
-      + wave(306, 2).replace('<path', '<path fill="#2b6a8c"') + '<rect y="318" width="1600" height="100" fill="#2b6a8c"/>'
-      + wave(342, 3).replace('<path', '<path fill="#1f4e6a"') + '<rect y="354" width="1600" height="100" fill="#1f4e6a"/></g>';
-    // Kelp, standing on the sea floor.
-    const kx = [70, 130, 200, 255, 310, 165];
-    s += '<g class="kelp">';
-    kx.forEach((x, i) => { s += `<g class="kb" data-i="${i}"><polygon points="${x} 400 ${x - 5} 356 ${x + 3} 330 ${x - 2} 300 ${x + 9} 330 ${x + 5} 356 ${x + 10} 400" fill="${i % 2 ? '#2f7a4c' : '#3c8a58'}" style="animation-delay:${-i * 0.7}s"/></g>`; });
-    s += '</g>';
-    // The land, with a rim of moonlight along its top.
-    s += '<g class="land"><polygon points="0 420 0 392 260 388 380 372 1000 272 1060 252 1600 246 1600 420" fill="#0a1017"/></g>';
-    s += '<rect y="398" width="1600" height="22" fill="#070b10"/>';
-    // The sluice, shut until you open it.
-    s += '<g id="tw-gate" class="land"><rect x="1100" y="226" width="12" height="40" fill="#1a1410"/><rect x="1092" y="220" width="28" height="8" fill="#1a1410"/></g>';
-    // Pegs: one per strandline.
-    LINES.forEach((p, i) => { s += `<g class="peg" data-i="${i}"><rect x="-1.5" y="-18" width="3" height="18" fill="#6b8296"/><polygon points="1.5 -18 14 -13 1.5 -8" fill="#6b8296"/><text class="r" y="${i % 2 ? -44 : -26}" style="text-anchor:middle"></text></g>`; });
-    // Pools on the shelf.
-    for (let i = 0; i < 5; i++) {
-      const x = 1136 + i * 66;
-      s += `<g class="pool" data-i="${i}"><polygon points="${x} 246 ${x + 54} 246 ${x + 48} 274 ${x + 6} 274" fill="#04080c"/><rect class="brine" x="${x + 7}" y="274" width="${40}" height="0" fill="#4a9ac2"/><rect x="${x}" y="244" width="54" height="3" fill="#2a3f50"/></g>`;
-    }
-    // Driftwood and a bank of salt.
-    for (let i = 0; i < 4; i++) s += `<g class="log" data-i="${i}"><rect x="${1040 + (i % 2) * 8}" y="${244 - i * 9}" width="${58 - (i % 2) * 6}" height="8" fill="#8a6a48"/><rect x="${1040 + (i % 2) * 8}" y="${244 - i * 9}" width="5" height="8" fill="#5a4430"/></g>`;
-    s += '<polygon id="tw-salt" class="saltbank" points="0 0"/>';
-    s += '</svg>';
-    return s;
-  }
-
-  const sc = makeScene('tw-scene', shoreSvg());
-  const scene = sc.el;
-  const sea = sc.q('#tw-sea');
-  const gateEl = sc.q('#tw-gate');
-  const halos = sc.qa('#tw-halos circle');
-  const kelpBlades = sc.qa('.kb');
-  const pegs = sc.qa('.peg').map((g) => ({ g, text: g.querySelector('text') }));
-  const pools = sc.qa('.pool').map((g) => ({ g, brine: g.querySelector('.brine') }));
-  const logs = sc.qa('.log');
-  const saltBank = sc.q('#tw-salt');
+  // The drawing is in art/tidewater.js.
+  const art = shore(LINES, short);
+  const scene = art.el;
 
   function updateScene(t, d) {
     // Water: in at high water, out at low water. A tide that cycles faster than
     // the eye can follow stays at half water and just keeps moving.
     const fast = t.open && pace() / t.period > 0.6;
-    const level = !t.open ? 0 : fast ? 0.5 : (t.phase < d.high ? 1 : 0);
-    sea.style.transform = `translateY(${f0((1 - level) * 70)}px)`;
-    showSvg(gateEl, !t.open);
-    halos.forEach((c, i) => showSvg(c, t.feeds.moon > 3 - i));
-    const kelpOn = t.kelp > 0 ? Math.min(6, 1 + Math.floor(Math.log10(t.kelp + 1) * 2)) : 0;
-    kelpBlades.forEach((k, i) => showSvg(k, i < kelpOn));
-
-    const n = tw.lineCap(S());
-    pegs.forEach((p, i) => {
-      const on = i < n && i <= t.bestLines;
-      showSvg(p.g, on);
-      if (!on) return;
-      const x = 440 + (i * 520) / Math.max(1, n - 1);
-      attr(p.g, 'transform', `translate(${f0(x)} ${f0(slopeY(x))})`);
-      setClass(p.g, 'lit', i < d.lines);
-      setText(p.text, short(LINES[i].salt));
+    art.update(t, d, {
+      level: !t.open ? 0 : fast ? 0.5 : (t.phase < d.high ? 1 : 0),
+      fill: !t.open ? 0 : fast ? 0.5 : Math.min(1, t.brine.div(d.pool).toNumber()),
+      max: tw.lineCap(S()),
+      plots: tw.reefPlots(S()),
     });
-
-    const shown = t.open ? Math.min(5, 1 + t.feeds.pool) : 0;
-    const frac = !t.open ? 0 : fast ? 0.5 : Math.min(1, t.brine.div(d.pool).toNumber());
-    pools.forEach((p, i) => {
-      showSvg(p.g, i < shown);
-      if (i >= shown) return;
-      attr(p.brine, 'height', f0(frac * 24));
-      attr(p.brine, 'y', f0(274 - frac * 24));
-    });
-    const drift = t.totalDriftwood.gt(0) ? Math.min(4, 1 + Math.floor(dec(t.totalDriftwood) / 2)) : 0;
-    logs.forEach((l, i) => showSvg(l, i < drift));
-    const sh = t.salt.gt(0) ? 8 + 30 * Math.min(1, dec(t.salt) / 14) : 0;
-    showSvg(saltBank, sh > 0);
-    if (sh > 0) attr(saltBank, 'points', `1480 248 1500 ${f0(246 - sh * 0.5)} 1530 ${f0(246 - sh * 0.8)} 1550 ${f0(246 - sh)} 1574 ${f0(246 - sh * 0.7)} 1590 ${f0(246 - sh * 0.3)} 1600 248`);
   }
 
   // The world's main control sits in the scene.
@@ -304,8 +234,9 @@ export function buildTidewater(game) {
 
   // --- Strandlines -------------------------------------------------------
 
-  const lines = pointList(LINES, (p) => `${whole(p.salt)} salt`);
-  const linesPanel = h('div', { class: 'panel' },
+  const lines = pointList(LINES, (p) => `${whole(p.salt)} salt`, 'tidewater');
+  const beach = linesBand(LINES.length);
+  const linesPanel = h('div', { class: 'panel' }, beach.el,
     h('p', { class: 'desc' }, 'Passed when a single tide leaves that much salt. Lasts until you storm.'),
     lines.el);
 
@@ -321,12 +252,15 @@ export function buildTidewater(game) {
     unit: 'driftwood',
     seen: () => T().seen,
     shownKey: 'driftCards',
+    art: 'tidewater',
   });
-  const driftPanel = h('div', { class: 'panel drift-accent' },
+  const washed = driftBand();
+  const driftPanel = h('div', { class: 'panel drift-accent' }, washed.el,
     h('div', { class: 'figure' }, driftAmount, h('small', {}, 'driftwood')),
     driftText, washText, driftStorm.el, driftGrid.el);
 
   function updateDrift(t, d) {
+    washed.set(pieces(t.totalDriftwood, 1.2));
     setText(driftAmount, whole(t.driftwood));
     setGlow(driftText, `Washed up ${whole(t.totalDriftwood)} driftwood${t.folds > 0 ? ' this fold' : ''}. [Multiplies salt by ${format(d.driftBed, 2)}.]`);
     const washing = !!S().atlas.nodes.t_storm;
@@ -340,7 +274,7 @@ export function buildTidewater(game) {
 
   const tabs = subTabs([
     { id: 'shore', label: 'Shore', panel: shorePanel, update: updateShore, open: () => true },
-    { id: 'lines', label: 'Strandlines', panel: linesPanel, update: (t, d) => lines.update(t.bestLines, d.lines, tw.lineCap(S())), open: (t) => t.bestLines >= 1 },
+    { id: 'lines', label: 'Strandlines', panel: linesPanel, update: (t, d) => { beach.set(d.lines); lines.update(t.bestLines, d.lines, tw.lineCap(S())); }, open: (t) => t.bestLines >= 1 },
     { id: 'drift', label: 'Driftwood', panel: driftPanel, update: updateDrift, open: (t) => !!t.seen.storm },
   ], {
     current: () => S().ui.tidewaterTab,

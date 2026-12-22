@@ -10,7 +10,7 @@ Read `README.md` first. It describes every world and layer as built, the simulat
 2. Chase plays through when he has time and gives feedback (his splits and notes). He was busy for the month before 2026-12-21 and asked for development and balancing to go on without him.
 3. Open balance items under "Where things stand".
 
-The look and the words are done (`UI-PLAN.md`); keep to its rules for anything new.
+The look and the words are done (`UI-PLAN.md`); keep to its rules for anything new. The art was redrawn on the `experimental` branch in v0.20 (same style, finished). Chase: "a direct upgrade".
 
 ## What the game is
 
@@ -77,13 +77,15 @@ Short, plain, effect first. Names may carry flavour; descriptions never do. No c
 - Saves: `mergeSave(defaults, loaded)` walks the defaults, so adding a field to `defaults()` is safe for old saves. An empty object in defaults is an open-ended set. Arrays are copied whole.
 - Pages are built once in `src/ui/*-view.js` with `h()` and updated with `setText`, `setShown`, `setClass`, `setDisabled`. Each view returns `{ el, update, key }` and is listed in `src/ui/app.js`.
 - Events: logic calls `emit(type, data)`; the page and the simulator `drain()` them.
-- Bump the version label in `src/ui/app.js` with each slice (now v0.19).
+- Bump the version label in `src/ui/app.js` with each slice (now v0.22).
 - Splits (`src/splits.js`, shown on the Options page): the time each milestone was first reached, checked once a second from `game.tick`, for the whole game and for each Nova. Chase pastes them with Copy splits, along with notes he writes with N (`state.splits.notes`); they are the real player's pacing to set against the simulator's.
 
 ## Testing in the browser
 
 - The preview config is in the **outer** folder's `.claude/launch.json` (name `manifold`, port 8321, serving this folder). Port 8321 has been seen held by another server serving an older copy from elsewhere; `manifold-alt` serves this folder on 8325.
 - `?devsave=sim/out/save-nova.txt` is the late save with 32 stars charted, for testing Nova.
+- `/sim/out/sheet.html?s=cinder,grove` is a contact sheet of the tile pictures (`window.missing` lists any upgrade without one). Not in git; rebuild it from `glyph` and `drawn` in `src/ui/art/glyphs.js`.
+- The Browser pane runs at one frame a second when the Claude window is not in front, so it cannot measure frame rate then.
 - `?devsave=sim/out/save10.txt` loads a test save without touching the real one; `?speed=30` runs faster. Make a test save from a simulator state with `toExportString(state)`.
 - The browser caches modules hard. After editing, `fetch(file, { cache: 'reload' })` for each changed file, then navigate again.
 - Click things with JavaScript (`element.click()`), not coordinates.

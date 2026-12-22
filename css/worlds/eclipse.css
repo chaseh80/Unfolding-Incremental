@@ -113,12 +113,8 @@ html:has(section.ec:not([hidden])) { background: #040305; }
 .ec .upgrade.owned .name { color: #fff; }
 
 /* --- The scene frame and its main control -------------------------------------- */
-.ec-scene { position: relative; width: min(100vw, 1600px); margin: 6px 0 14px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 420; text-align: left; }
-.ec-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
 .ec-scene .r { font: 400 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: var(--dim); }
 .ec-scene .w { font: 600 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: #fff; }
-.ec-scene .dark { fill: #000000; }
-.ec-scene .rim { filter: drop-shadow(-2px 0 0 #ffd9a8); }
 
 .ec-bar { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; }
 .ec-bar .row { position: relative; display: block; margin: 0; }
@@ -183,20 +179,6 @@ html:has(section.ec:not([hidden])) { background: #040305; }
 .ec .subtabs button[data-g] { color: var(--accent); }
 .ec .subtabs button[data-g].on { border-color: var(--accent); background: var(--deep); color: #fff; }
 
-/* The scene: stacked cut-paper rings round a black disc */
-.ec-scene .sky { fill: #040305; }
-.ec-scene .dust { fill: #5a4a3e; }
-.ec-scene .ground { fill: #000; }
-.ec-scene .ray.a { fill: #2a140b; }
-.ec-scene .ray.b { fill: #3a1c0e; }
-.ec-scene .ring.r0 { fill: #ffcf8a; }
-.ec-scene .ring.r1 { fill: #e08a38; }
-.ec-scene .ring.r2 { fill: #9a4c1c; }
-.ec-scene .ring.r3 { fill: #5a2a12; }
-.ec-scene .ring.r4 { fill: #33170d; }
-.ec-scene .ring.r5 { fill: #1c0e09; }
-.ec-scene .ring.r6 { fill: #100806; }
-.ec-scene .disc { fill: #000; filter: drop-shadow(4px 5px 0 #1a0a04); }
-.ec-scene .lip { fill: none; stroke: #ffe0b0; stroke-width: 3; opacity: 0.6; }
-.ec-scene .glint-halo { fill: #ffcf8a; opacity: 0.35; }
-.ec-scene .glint { fill: #fff3dc; }
+/* The scene (art/layers.js): a lamp in each world's silhouette, on while it shines. */
+.ec-scene .land { --on: #1c0f0a; }
+.ec-scene .land.lit { --on: var(--c); }

@@ -1,8 +1,11 @@
 // Everything you see while looking at Grove.
 import { h, setText, setGlow, setShown, setClass, confirmBox } from './dom.js';
+import { standsBand, seedsBand, loamBand, pieces } from './art/bands.js';
+import { glyph } from './art/glyphs.js';
 import { Decimal, format, formatInt, formatMult, formatTime } from '../core/num.js';
 import { setWidth, upgradeGrid, subTabs, pointList, resetBox, breakdown, shineStat, dial, real, speedLabel } from './parts.js';
-import { f0, attr, showSvg, dec, rng, makeScene, mainBar } from './scene.js';
+import { mainBar } from './scene.js';
+import { forest } from './art/grove.js';
 import { treeRings } from './pictures.js';
 import * as grove from '../worlds/grove.js';
 import { paceMult } from '../worlds/links.js';
@@ -98,79 +101,10 @@ export function buildGrove(game) {
   // leaf litter. More trees stand as the forest fills its room. Seeds lie on
   // the floor, loam banks up at the right, a stump keeps the rings of its age.
 
-  const SLOTS = 24;
-  function treeSvg() {
-    const r = rng(5);
-    let s = '<svg viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
-    s += '<rect width="1600" height="420" fill="#0a120c"/><rect y="90" width="1600" height="90" fill="#0f1b10"/><rect y="180" width="1600" height="80" fill="#17291a"/><rect y="250" width="1600" height="170" fill="#233a22"/>';
-    s += '<g fill="#e9d98f"><circle cx="1180" cy="262" r="150" opacity=".04"/><circle cx="1180" cy="262" r="110" opacity=".06"/><circle cx="1180" cy="262" r="84" opacity=".09"/><circle cx="1180" cy="262" r="58" opacity="1"/></g>';
-    s += '<polygon points="0 300 160 262 340 282 520 244 720 276 900 250 1100 286 1300 252 1480 280 1600 262 1600 420 0 420" fill="#162a1a"/>';
-    s += '<polygon points="0 330 200 300 380 322 600 288 820 318 1040 296 1260 326 1440 300 1600 322 1600 420 0 420" fill="#101f13"/>';
-    // Three rows of trees: far, middle, near. Each is a pine or a round-headed tree.
-    const rows = [{ y: 304, k: 0.6, c: '#0d1a10' }, { y: 340, k: 0.85, c: '#08130a' }, { y: 380, k: 1.15, c: '#050a05' }];
-    const slots = [];
-    rows.forEach((row, ri) => {
-      for (let i = 0; i < SLOTS / 3; i++) slots.push({ x: 90 + (i + r() * 0.8) * (1420 / (SLOTS / 3)), row, type: r() > 0.45 ? 'pine' : 'round', j: 0.85 + r() * 0.35 });
-    });
-    // Fill order is mixed, so the forest thickens everywhere.
-    const order = slots.map((_, i) => i).sort(() => r() - 0.5);
-    s += '<g class="trees">';
-    order.forEach((idx, rank) => {
-      const t = slots[idx];
-      const sz = t.row.k * t.j;
-      const body = t.type === 'pine'
-        ? '<rect x="-4" y="-22" width="8" height="22"/><polygon points="-34 -20 0 -88 34 -20"/><polygon points="-28 -58 0 -118 28 -58"/><polygon points="-20 -92 0 -144 20 -92"/>'
-        : '<rect x="-5" y="-40" width="10" height="40"/><polygon points="-44 -62 -30 -100 -6 -122 22 -120 42 -98 46 -64 24 -38 -22 -38"/>';
-      s += `<g class="tree" data-i="${rank}" transform="translate(${f0(t.x)} ${t.row.y})"><g transform="scale(${sz.toFixed(2)})" fill="${t.row.c}" class="rim">${body}</g></g>`;
-    });
-    s += '</g>';
-    // The sapling, for a forest that has barely begun.
-    s += '<g id="gr-sapling" class="rim" fill="#050a05" transform="translate(800 384)"><rect x="-2" y="-18" width="4" height="18"/><polygon points="-14 -14 0 -40 14 -14"/></g>';
-    // The floor: dark soil with leaf litter.
-    s += '<rect y="384" width="1600" height="36" fill="#060a06"/>';
-    const lit = ['#14240f', '#1c2a12', '#232812', '#101c0d'];
-    for (let i = 0; i < 90; i++) {
-      const x = r() * 1600, y = 392 + r() * 26, w = 7 + r() * 13;
-      s += `<polygon points="${f0(x)} ${f0(y)} ${f0(x + w / 2)} ${f0(y - 3)} ${f0(x + w)} ${f0(y)} ${f0(x + w / 2)} ${f0(y + 3)}" fill="${lit[i % 4]}"/>`;
-    }
-    // Seeds on the floor.
-    for (let i = 0; i < 6; i++) s += `<g class="seedlet" data-i="${i}"><polygon points="${f0(1090 + i * 22)} 404 ${f0(1096 + i * 22)} 396 ${f0(1102 + i * 22)} 404 ${f0(1096 + i * 22)} 410" fill="#d8c66a"/></g>`;
-    // The stump, with a ring for each doubling of its age.
-    s += '<g id="gr-stump" class="rim"><polygon points="240 420 246 392 380 392 388 420" fill="#050a05"/><ellipse cx="313" cy="392" rx="68" ry="12" fill="#6b4a2c"/><g fill="none" stroke="#3b2a18" stroke-width="2">';
-    for (let i = 0; i < 4; i++) s += `<ellipse class="ring" data-i="${i}" cx="313" cy="392" rx="${f0(58 - i * 14)}" ry="${f0(9 - i * 2)}"/>`;
-    s += '</g></g>';
-    s += '<polygon id="gr-loam" class="loam" points="0 0"/>';
-    // Fireflies.
-    s += '<g class="flies">';
-    for (let i = 0; i < 9; i++) s += `<g class="fly" style="animation-delay:${-i * 1.6}s;animation-duration:${12 + (i % 3) * 3}s;--dx:${f0((r() - 0.5) * 70)}px"><rect x="${f0(160 + r() * 1300)}" y="${f0(260 + r() * 110)}" width="4" height="4" fill="#e9e07a"/></g>`;
-    s += '</g></svg>';
-    return s;
-  }
-
-  const sc = makeScene('gr-scene', treeSvg());
-  const scene = sc.el;
-  const trees = sc.qa('.tree');
-  const sapling = sc.q('#gr-sapling');
-  const seedlets = sc.qa('.seedlet');
-  const stump = sc.q('#gr-stump');
-  const rings = sc.qa('.ring');
-  const loamHeap = sc.q('#gr-loam');
-  const flies = sc.q('.flies');
-
-  function updateScene(g, d) {
-    const n = g.planted ? Math.round(d.fullness * SLOTS) : 0;
-    trees.forEach((t, i) => showSvg(t, i < n));
-    showSvg(sapling, g.planted && n === 0);
-    showSvg(flies, g.planted);
-    const sd = g.totalSeeds.gt(0) ? Math.min(6, 1 + Math.floor(dec(g.totalSeeds) / 3)) : 0;
-    seedlets.forEach((x, i) => showSvg(x, i < sd));
-    showSvg(stump, !!g.seen.age);
-    const rn = g.age > 0 ? Math.min(4, 1 + Math.floor(Math.log2(1 + g.age / 120))) : 0;
-    rings.forEach((x, i) => showSvg(x, i < rn));
-    const lh = g.loam.gt(0) ? 8 + 34 * Math.min(1, dec(g.loam) / 10) : 0;
-    showSvg(loamHeap, lh > 0);
-    if (lh > 0) attr(loamHeap, 'points', `1440 410 1470 ${f0(396 - lh * 0.5)} 1510 ${f0(396 - lh * 0.8)} 1540 ${f0(396 - lh)} 1570 ${f0(396 - lh * 0.6)} 1600 ${f0(396 - lh * 0.3)} 1600 410`);
-  }
+  // The drawing is in art/grove.js.
+  const art = forest(STANDS);
+  const scene = art.el;
+  const updateScene = art.update;
 
   // The world's main control: plant, then seedfall.
   const main = mainBar('gr', () => { if (!G().planted) grove.plant(S()); else tryFall(); });
@@ -287,8 +221,9 @@ export function buildGrove(game) {
 
   // --- Stands ------------------------------------------------------------
 
-  const stands = pointList(STANDS, (p) => `${whole(p.trees)} trees`);
-  const standsPanel = h('div', { class: 'panel' },
+  const stands = pointList(STANDS, (p) => `${whole(p.trees)} trees`, 'grove');
+  const row = standsBand(STANDS.length);
+  const standsPanel = h('div', { class: 'panel' }, row.el,
     h('p', { class: 'desc' }, 'Reached when the forest holds that many trees. Lasts until seedfall.'),
     stands.el);
 
@@ -304,12 +239,15 @@ export function buildGrove(game) {
     unit: 'seeds',
     seen: () => G().seen,
     shownKey: 'seedCards',
+    art: 'grove',
   });
-  const seedPanel = h('div', { class: 'panel seed-accent' },
+  const wind = seedsBand();
+  const seedPanel = h('div', { class: 'panel seed-accent' }, wind.el,
     h('div', { class: 'figure' }, seedAmount, h('small', {}, 'seeds')),
     seedText, rainText, seedFall.el, seedGrid.el);
 
   function updateSeeds(g, d) {
+    wind.set(pieces(g.totalSeeds, 1.2));
     setText(seedAmount, whole(g.seeds));
     const since = g.totalLoam.gt(0) ? ' since last fire' : (g.folds > 0 ? ' this fold' : '');
     setGlow(seedText, `Gathered ${whole(g.totalSeeds)} seeds${since}. [Multiplies sap by ${format(d.seedBed, 2)}.]`);
@@ -326,7 +264,7 @@ export function buildGrove(game) {
   const loamText = h('p', { class: 'desc' });
   const fireBox = resetBox({ title: 'Fire', onClick: tryFire });
   const mTiles = grove.LOAM_MILESTONES.map((m) => h('div', { class: 'gr-tile' },
-    h('span', { class: 'at' }, `${whole(m.need)} loam`), h('span', { class: 'text' }, m.text)));
+    h('span', { class: 'at' }, `${whole(m.need)} loam`), glyph('grove', m.id), h('span', { class: 'text' }, m.text)));
   const milestones = {
     el: h('div', { class: 'box' }, h('h3', {}, 'Loam milestones'), h('div', { class: 'gr-tiles' }, mTiles)),
     set: (i, done) => setClass(mTiles[i], 'lit', done),
@@ -338,12 +276,15 @@ export function buildGrove(game) {
     unit: 'loam',
     seen: () => G().seen,
     shownKey: 'loamCards',
+    art: 'grove',
   });
-  const loamPanel = h('div', { class: 'panel loam-accent' },
+  const soil = loamBand();
+  const loamPanel = h('div', { class: 'panel loam-accent' }, soil.el,
     h('div', { class: 'figure' }, loamAmount, h('small', {}, 'loam')),
     loamText, fireBox.el, milestones.el, loamGrid.el);
 
   function updateLoam(g, d) {
+    soil.set(1 + pieces(g.totalLoam, 2));
     setText(loamAmount, whole(g.loam));
     setGlow(loamText, g.totalLoam.gt(0)
       ? `Made ${whole(g.totalLoam)} loam${g.folds > 0 ? ' this fold' : ''}. [Multiplies sap by ${format(d.loamBed, 2)}.]`
@@ -366,7 +307,7 @@ export function buildGrove(game) {
 
   const tabs = subTabs([
     { id: 'wood', label: 'Wood', panel: woodPanel, update: updateWood, open: () => true },
-    { id: 'stands', label: 'Stands', panel: standsPanel, update: (g, d) => stands.update(g.bestStands, d.stands, grove.standCap(S())), open: (g) => g.bestStands >= 1 },
+    { id: 'stands', label: 'Stands', panel: standsPanel, update: (g, d) => { row.set(d.stands); stands.update(g.bestStands, d.stands, grove.standCap(S())); }, open: (g) => g.bestStands >= 1 },
     { id: 'seeds', label: 'Seeds', panel: seedPanel, update: updateSeeds, open: (g) => !!g.seen.seed },
     { id: 'loam', label: 'Loam', panel: loamPanel, update: updateLoam, open: (g) => !!g.seen.fire },
   ], {

@@ -1,8 +1,12 @@
 // Everything you see while looking at Cinder.
 import { h, setText, setGlow, setShown, setClass, setDisabled, confirmBox } from './dom.js';
+import { ignitionBand, ashBand, glassBand, pieces } from './art/bands.js';
+import { glyph } from './art/glyphs.js';
 import { Decimal, format, formatInt, formatMult, formatTemp, formatTime } from '../core/num.js';
 import { upgradeGrid, feedRow, subTabs, pointList, resetBox, breakdown, shineStat, dial, real, speedLabel } from './parts.js';
 import { emberPile } from './pictures.js';
+import { forge, fireStage } from './art/cinder.js';
+import { attr, dec } from './scene.js';
 import * as cinder from '../worlds/cinder.js';
 import { paceMult } from '../worlds/links.js';
 
@@ -70,102 +74,10 @@ export function buildCinder(game) {
   }
 
   // --- The forge ---------------------------------------------------------
-  // Flat cut-paper layers: a brick wall, a dark furnace with a lit mouth, a
-  // column that fills as it heats with an ignition point marked at each
-  // notch, ash banked on the floor and glass on a shelf. Drawn once; after
-  // that only sizes, heights and classes move.
+  // Drawn in art/cinder.js. The view only says how hot it is.
 
-  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MAXP = IGN.length;
-  const COL_X = 1120, COL_TOP = 40, COL_BOT = 346;
-  const f0 = (n) => n.toFixed(0);
-
-  const flame = (pts) => `<polygon points="${pts}"/>`;
-  function forgeSvg() {
-    let s = '<svg viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
-    s += '<defs><pattern id="cd-brick" width="80" height="48" patternUnits="userSpaceOnUse"><rect width="80" height="48" fill="#140e0b"/><path d="M0 0H80M0 24H80M0 48H80M40 0V24M0 24V48M80 24V48" stroke="#0b0706" stroke-width="3"/></pattern>';
-    s += '<clipPath id="cd-mouth"><path d="M730 340V262Q730 214 800 214Q870 214 870 262V340Z"/></clipPath></defs>';
-    // Back wall and floor.
-    s += '<rect width="1600" height="420" fill="#0b0807"/><rect width="1600" height="334" fill="url(#cd-brick)"/>';
-    s += '<rect y="0" width="1600" height="54" fill="#0b0807" opacity=".55"/>';
-    // Stepped halos: hard-edged rings of light on the wall.
-    s += '<g class="halo" id="cd-halo"><circle cx="800" cy="296" r="330" fill="#ff7a1a" opacity=".05"/><circle cx="800" cy="296" r="240" fill="#ff7a1a" opacity=".07"/><circle cx="800" cy="296" r="160" fill="#ff9a2e" opacity=".09"/></g>';
-    s += '<rect y="334" width="1600" height="86" fill="#070504"/>';
-    // Cobblestones: rows of rounded stones, bigger toward the front, staggered.
-    const tones = ['#1c130e', '#241812', '#170f0b', '#201610'];
-    const cob = [[344, 22, 8], [361, 28, 11], [383, 36, 14], [410, 46, 18]];
-    let seed = 7;
-    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    cob.forEach(([y, rx, ry], r) => {
-      for (let x = (r % 2) * rx - rx; x < 1640; x += rx * 2 + 4) {
-        const jx = (rnd() - 0.5) * 6, jy = (rnd() - 0.5) * 4, k = Math.floor(rnd() * 4), sx = rx * (0.9 + rnd() * 0.15);
-        s += `<ellipse cx="${f0(x + jx)}" cy="${f0(y + jy)}" rx="${f0(sx)}" ry="${f0(ry)}" fill="${tones[k]}"/><ellipse cx="${f0(x + jx - sx * 0.2)}" cy="${f0(y + jy - ry * 0.3)}" rx="${f0(sx * 0.6)}" ry="${f0(ry * 0.45)}" fill="#33241a"/>`;
-      }
-    });
-    s += '<rect y="334" width="1600" height="3" fill="#2a1912"/>';
-    // Glass shelf, left.
-    s += '<g class="lit-side"><rect x="400" y="236" width="150" height="6" fill="#050404"/><rect x="400" y="236" width="150" height="2" fill="#3a2418"/>';
-    for (let i = 0; i < 5; i++) {
-      const x = 410 + i * 28;
-      s += `<g class="bottle" data-i="${i}"><polygon points="${x} 236 ${x + 2} 214 ${x + 5} 214 ${x + 5} 204 ${x + 11} 204 ${x + 11} 214 ${x + 14} 214 ${x + 16} 236" fill="#7fd6d0" opacity=".85"/><polygon points="${x + 2} 236 ${x + 4} 216 ${x + 7} 216 ${x + 7} 236" fill="#d6fff8" opacity=".6"/></g>`;
-    }
-    s += '</g>';
-    // Anvil.
-    s += '<g class="dark rim"><polygon points="420 334 432 306 450 306 450 296 430 296 392 288 392 276 520 276 520 290 484 296 484 306 500 306 512 334"/></g>';
-    // Ash bank, right of the furnace foot.
-    s += '<polygon id="cd-ash" class="ash" points="0 0"/>';
-    // Furnace body and stack.
-    s += '<g class="dark rim hot"><polygon points="630 340 630 176 690 150 910 150 970 176 970 340"/><polygon points="740 150 758 62 842 62 860 150"/><rect x="750" y="54" width="100" height="12"/></g>';
-    s += '<polygon points="630 176 690 150 910 150 970 176 970 182 630 182" fill="#1b110c"/>';
-    // Mouth, dark when cold.
-    s += '<path class="mouth" d="M730 340V262Q730 214 800 214Q870 214 870 262V340Z"/>';
-    s += '<g clip-path="url(#cd-mouth)"><g class="coals"><rect x="736" y="326" width="128" height="14" fill="#3b150a"/><rect x="742" y="322" width="20" height="8" fill="#7a2a0e"/><rect x="772" y="320" width="26" height="10" fill="#9a360f"/><rect x="808" y="322" width="22" height="8" fill="#7a2a0e"/><rect x="838" y="320" width="18" height="10" fill="#9a360f"/></g>';
-    s += '<g id="cd-flames" class="flames" transform="translate(800 340) scale(1 .4) translate(-800 -340)">';
-    s += `<g class="f1" fill="#e8501a">${flame('736 340 744 280 766 296 776 236 800 280 822 226 834 286 856 262 864 340')}</g>`;
-    s += `<g class="f2" fill="#ff9a2e">${flame('752 340 758 296 778 308 790 258 806 298 824 252 836 304 850 340')}</g>`;
-    s += `<g class="f3" fill="#ffe08a">${flame('774 340 780 306 794 316 802 276 814 312 826 300 832 340')}</g>`;
-    s += `<g class="f4" fill="#fff6dc">${flame('790 340 794 320 802 300 810 322 814 340')}</g>`;
-    s += '</g></g>';
-    // Smoke from the stack, and embers out of the mouth.
-    s += '<g class="smoke">';
-    for (let i = 0; i < 3; i++) s += `<g class="pf" style="animation-delay:${-i * 3}s"><polygon points="${770 + i * 6} 56 ${790 + i * 6} 40 ${820 + i * 6} 46 ${830 + i * 6} 62 ${800 + i * 6} 70" fill="#2b2420"/></g>`;
-    s += '</g><g class="embers">';
-    const dx = [-34, 12, -8, 30, -22, 18, 4, -14];
-    for (let i = 0; i < 8; i++) s += `<g class="em" style="--dx:${dx[i]}px;animation-delay:${-i * 0.9}s;animation-duration:${6 + (i % 3)}s"><rect x="${772 + i * 8}" y="${230 - (i % 2) * 10}" width="${i % 3 ? 4 : 6}" height="${i % 3 ? 4 : 6}" fill="${i % 2 ? '#ffb347' : '#ff7a1a'}"/></g>`;
-    s += '</g>';
-    // The column.
-    s += `<rect x="${COL_X - 4}" y="${COL_TOP - 8}" width="32" height="${COL_BOT - COL_TOP + 16}" fill="#050404"/>`;
-    s += `<rect x="${COL_X}" y="${COL_TOP}" width="24" height="${COL_BOT - COL_TOP}" fill="#1a110d"/>`;
-    s += `<rect id="cd-fill" x="${COL_X}" y="${COL_BOT}" width="24" height="0" fill="#ff8a2a"/>`;
-    s += `<rect id="cd-cap" x="${COL_X}" y="${COL_BOT}" width="24" height="4" fill="#fff0cf"/>`;
-    s += `<rect x="${COL_X - 4}" y="${COL_TOP - 8}" width="3" height="${COL_BOT - COL_TOP + 16}" fill="#8a4a22"/>`;
-    s += `<g id="cd-marker"><polygon points="${COL_X - 10} -7 ${COL_X - 10} 7 ${COL_X - 2} 0" fill="#fff0cf"/><text id="cd-now" class="w" x="${COL_X - 16}" y="5" style="text-anchor:end"></text></g>`;
-    for (let i = 0; i < MAXP; i++) s += `<g class="tick" data-i="${i}"><rect x="${COL_X + 24}" y="-1" width="10" height="2"/><text class="r" x="${COL_X + 42}" y="5"></text></g>`;
-    s += '</svg>';
-    return s;
-  }
-
-  const scene = h('div', { class: 'cd-scene' });
-  scene.innerHTML = forgeSvg();
-  const q = (sel) => scene.querySelector(sel);
-  const qa = (sel) => [...scene.querySelectorAll(sel)];
-  const flames = q('#cd-flames');
-  const halo = q('#cd-halo');
-  const colFill = q('#cd-fill');
-  const colCap = q('#cd-cap');
-  const marker = q('#cd-marker');
-  const nowText = q('#cd-now');
-  const ashHeap = q('#cd-ash');
-  const bottles = qa('.bottle');
-  const ticks = qa('.tick').map((g) => ({ g, text: g.querySelector('text') }));
-  const attr = (el, name, v) => {
-    const k = '__a_' + name;
-    if (el[k] !== v) { el.setAttribute(name, v); el[k] = v; }
-  };
-  const showSvg = (el, on) => {
-    if (el.__on !== !!on) { el.toggleAttribute('hidden', !on); el.__on = !!on; }
-  };
-  const dec = (x) => (x.gt(0) ? Math.max(0, x.log10().toNumber()) : 0);
+  const art = forge(IGN, formatTemp);
+  const scene = art.el;
 
   // Where the heat sits on the column: whole notches passed, plus how far to the next.
   function colPos(c, d, n) {
@@ -178,33 +90,7 @@ export function buildCinder(game) {
 
   function updateScene(c, d) {
     const n = cinder.pointCap(S());
-    const pos = colPos(c, d, n);
-    setClass(scene, 'lit', c.lit);
-    // The flame's colour follows the temperature: orange, red, yellow, white, blue, violet.
-    const t = d.temp;
-    attr(scene, 'data-stage', t >= 18000 ? 5 : t >= 7500 ? 4 : t >= 2200 ? 3 : t >= 1300 ? 2 : t >= 800 ? 1 : 0);
-    attr(flames, 'transform', `translate(800 340) scale(${(0.82 + 0.26 * pos).toFixed(2)} ${(0.34 + 0.66 * pos).toFixed(2)}) translate(-800 -340)`);
-    attr(halo, 'opacity', (0.3 + 0.7 * pos).toFixed(2));
-    const span = COL_BOT - COL_TOP;
-    const top = COL_BOT - pos * span;
-    attr(colFill, 'y', f0(top)); attr(colFill, 'height', f0(pos * span));
-    attr(colCap, 'y', f0(Math.min(COL_BOT - 4, top))); showSvg(colCap, c.lit);
-    attr(marker, 'transform', `translate(0 ${f0(top)})`); showSvg(marker, c.lit);
-    setText(nowText, c.lit ? formatTemp(d.temp) : '');
-    ticks.forEach((t, i) => {
-      const on = i < n && i <= c.bestPoints;
-      showSvg(t.g, on);
-      if (!on) return;
-      attr(t.g, 'transform', `translate(0 ${f0(COL_BOT - ((i + 1) / n) * span)})`);
-      setClass(t.g, 'lit', i < d.points);
-      setText(t.text, formatTemp(IGN[i].temp));
-    });
-    // Ash banked on the floor, growing by tens.
-    const ah = c.ash.gt(0) ? 8 + 52 * Math.min(1, dec(c.ash) / 10) : 0;
-    showSvg(ashHeap, ah > 0);
-    if (ah > 0) attr(ashHeap, 'points', `990 340 ${f0(1000)} ${f0(334 - ah * 0.5)} ${f0(1030)} ${f0(334 - ah * 0.8)} ${f0(1052)} ${f0(334 - ah)} ${f0(1080)} ${f0(334 - ah * 0.7)} ${f0(1104)} ${f0(334 - ah * 0.3)} 1110 340`);
-    const shown = c.totalGlass.gt(0) ? Math.min(5, 1 + Math.floor(dec(c.totalGlass) / 2)) : 0;
-    bottles.forEach((b, i) => showSvg(b, i < shown));
+    art.update(c, d, colPos(c, d, n), n);
   }
 
   // The world's main control sits in the scene, under the furnace.
@@ -323,17 +209,26 @@ export function buildCinder(game) {
 
   // --- Ignition points ---------------------------------------------------
 
-  const points = pointList(IGN, (p) => formatTemp(p.temp));
+  const points = pointList(IGN, (p) => formatTemp(p.temp), 'cinder');
   // What the points with a formula come to.
   const pointWorth = (c) => {
     const peak = formatMult(c.peakTemp / 100);
     return { iron: formatMult(Math.pow(c.peakTemp / 1000, 2)), white: peak, fusion: peak };
   };
-  const ignitionPanel = h('div', { class: 'panel' },
+  const fires = ignitionBand(IGN.length);
+  const ignitionPanel = h('div', { class: 'panel' }, fires.el,
     h('p', { class: 'desc' }, 'Every 100°C is 10× the heat per second. Lasts until you burn down.'),
     points.el);
 
+  function updateIgnition(c, d) {
+    fires.set(d.points);
+    attr(fires.el, 'data-stage', fireStage(c, d));
+    points.update(c.bestPoints, d.points, cinder.pointCap(S()), pointWorth(c));
+  }
+
   // --- Ash ---------------------------------------------------------------
+
+  const ashes = ashBand();
 
   const ashAmount = h('span');
   const ashText = h('p', { class: 'desc' });
@@ -345,12 +240,14 @@ export function buildCinder(game) {
     unit: 'ash',
     seen: () => C().seen,
     shownKey: 'ashCards',
+    art: 'cinder',
   });
-  const ashPanel = h('div', { class: 'panel ash-accent' },
+  const ashPanel = h('div', { class: 'panel ash-accent' }, ashes.el,
     h('div', { class: 'figure' }, ashAmount, h('small', {}, 'ash')),
     ashText, shedText, ashBurn.el, ashGrid.el);
 
   function updateAsh(c, d) {
+    ashes.set(Math.min(1, dec(c.ash) / 12));
     setText(ashAmount, whole(c.ash));
     const since = c.totalGlass.gt(0) ? ' since last smelt' : (c.folds > 0 ? ' this fold' : '');
     setGlow(ashText, `Raked ${whole(c.totalAsh)} ash${since}. [Multiplies heat by ${format(d.ashBed, 2)}.]`);
@@ -368,7 +265,7 @@ export function buildCinder(game) {
   const glassPassive = h('p', { class: 'desc' });
   const smeltBox = resetBox({ title: 'Smelt', onClick: trySmelt });
   const mTiles = cinder.GLASS_MILESTONES.map((m) => h('div', { class: 'cd-tile' },
-    h('span', { class: 'at' }, `${whole(m.need)} glass`), h('span', { class: 'text' }, m.text)));
+    h('span', { class: 'at' }, `${whole(m.need)} glass`), glyph('cinder', m.id), h('span', { class: 'text' }, m.text)));
   const milestones = {
     el: h('div', { class: 'box' }, h('h3', {}, 'Glass milestones'), h('div', { class: 'cd-tiles' }, mTiles)),
     set: (i, done) => setClass(mTiles[i], 'lit', done),
@@ -380,12 +277,15 @@ export function buildCinder(game) {
     unit: 'glass',
     seen: () => C().seen,
     shownKey: 'glassCards',
+    art: 'cinder',
   });
-  const glassPanel = h('div', { class: 'panel glass-accent' },
+  const vessels = glassBand();
+  const glassPanel = h('div', { class: 'panel glass-accent' }, vessels.el,
     h('div', { class: 'figure' }, glassAmount, h('small', {}, 'glass')),
     glassText, glassPassive, smeltBox.el, milestones.el, glassGrid.el);
 
   function updateGlass(c, d) {
+    vessels.set(pieces(c.totalGlass, 0.7));
     setText(glassAmount, whole(c.glass));
     setGlow(glassText, c.totalGlass.gt(0)
       ? `Made ${whole(c.totalGlass)} glass${c.folds > 0 ? ' this fold' : ''}. [Multiplies heat by ${format(d.glassHeat, 2)}.]`
@@ -412,7 +312,7 @@ export function buildCinder(game) {
 
   const tabs = subTabs([
     { id: 'fire', label: 'Fire', panel: firePanel, update: updateFire, open: () => true },
-    { id: 'ignition', label: 'Ignition points', panel: ignitionPanel, update: (c, d) => points.update(c.bestPoints, d.points, cinder.pointCap(S()), pointWorth(c)), open: (c) => c.bestPoints >= 1 },
+    { id: 'ignition', label: 'Ignition points', panel: ignitionPanel, update: updateIgnition, open: (c) => c.bestPoints >= 1 },
     { id: 'ash', label: 'Ash', panel: ashPanel, update: updateAsh, open: (c) => !!c.seen.ash },
     { id: 'glass', label: 'Glass', panel: glassPanel, update: updateGlass, open: (c) => !!c.seen.glass },
   ], {

@@ -113,12 +113,8 @@ html:has(section.gr:not([hidden])) { background: #070b07; }
 .gr .upgrade.owned .name { color: #fff; }
 
 /* --- The scene frame and its main control -------------------------------------- */
-.gr-scene { position: relative; width: min(100vw, 1600px); margin: 6px 0 14px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 420; text-align: left; }
-.gr-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
 .gr-scene .r { font: 400 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: var(--dim); }
 .gr-scene .w { font: 600 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: #fff; }
-.gr-scene .dark { fill: #030603; }
-.gr-scene .rim { filter: drop-shadow(-2px 0 0 #7e9a3e); }
 
 .gr-bar { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; }
 .gr-bar .row { position: relative; display: block; margin: 0; }
@@ -132,8 +128,6 @@ html:has(section.gr:not([hidden])) { background: #070b07; }
 .gr .loam-accent { --accent: #c0956a; --deep: #6b4a30; }
 .gr .levelbox .meter { margin-top: 6px; }
 
-.gr-scene .rim { filter: drop-shadow(2px 0 0 #7e9a3e); }
-.gr-scene .loam { fill: #5a3d26; stroke: #7a5634; stroke-width: 2; stroke-linejoin: miter; }
 
 /* Slow, looping motion only. */
 .gr-scene .fly { animation: gr-drift 14s linear infinite; opacity: 0; }
@@ -141,3 +135,12 @@ html:has(section.gr:not([hidden])) { background: #070b07; }
 
 /* "99%" and "100%" differ in width; a fixed width keeps the strip from shifting. */
 .gr-stat b.gr-full { min-width: 4ch; }
+
+/* The strips at the head of the sub-tabs (art/bands.js). */
+.gr-strip-stands .p .live { display: none; }
+.gr-strip-stands .p.on .live { display: block; }
+.gr-strip-stands .p.on .ghost { display: none; }
+.gr-strip-seeds .waft { animation: gr-waft 12s ease-in-out infinite alternate; }
+@keyframes gr-waft { from { transform: translate(-10px, 4px); } to { transform: translate(14px, -6px); } }
+.gr-strip-stands .ghost { opacity: 0.6; }
+.gr .loam-accent .gr-tile.lit { background: radial-gradient(circle, var(--deep) 0%, var(--tile) 85%); }

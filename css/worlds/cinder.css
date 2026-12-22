@@ -28,7 +28,7 @@ html:has(section.cd:not([hidden])) { background: #0a0807; }
 .cd .glass-accent { --accent: var(--glass); --deep: var(--glass-deep); }
 
 /* --- Top strip ------------------------------------------------------------- */
-.cd-strip { display: flex; justify-content: center; gap: 60px; padding: 18px 0 6px; }
+.cd-strip { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px 60px; padding: 18px 0 6px; }
 .cd-stat b { display: block; font-size: 26px; font-weight: 400; line-height: 1.15; color: var(--ember); }
 .cd-stat span { font-size: 13px; color: var(--dim); }
 .cd-speed { position: absolute; right: 0; top: 6px; font-size: 12px; color: var(--dim); }
@@ -102,22 +102,18 @@ html:has(section.cd:not([hidden])) { background: #0a0807; }
 .cd .upgrade.owned .name { color: #fff; }
 
 /* --- The forge ----------------------------------------------------------------- */
-.cd-scene { position: relative; width: min(100vw, 1600px); margin: 6px 0 14px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 420; text-align: left; }
-.cd-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
+.cd-scene, .cd .band { --f1: #e8501a; --f2: #ff9a2e; --f3: #ffe08a; --f4: #fff6dc; --mouth: #3a1408; }
 .cd-scene .r { font: 400 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: #8a7766; }
 .cd-scene .w { font: 600 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: #fff0cf; }
 .cd-scene .tick rect { fill: #5a4434; }
 .cd-scene .tick.lit rect { fill: #ff8a2a; }
 .cd-scene .tick.lit .r { fill: #ffb870; }
 
-/* Dark shapes with a one-sided rim of light. */
-.cd-scene .dark { fill: #050404; }
-.cd-scene .rim { filter: drop-shadow(-2px 0 0 #6a3a20); }
-.cd-scene .rim.hot { filter: drop-shadow(-2px 0 0 #a2511f); }
-.cd-scene .mouth { fill: #0e0806; }
-.cd-scene .ash { fill: #6b6258; stroke: #8a8070; stroke-width: 2; stroke-linejoin: miter; }
-.cd-scene:not(.lit) .flames, .cd-scene:not(.lit) .embers, .cd-scene:not(.lit) .halo, .cd-scene:not(.lit) .smoke { display: none; }
-.cd-scene.lit .mouth { fill: #3a1408; }
+.cd-scene .mouth { fill: #0b0605; }
+.cd-scene.lit .mouth { fill: var(--mouth); }
+.cd-scene .bulb { opacity: 0.25; }
+.cd-scene.lit .bulb { opacity: 1; }
+.cd-scene:not(.lit) .flames, .cd-scene:not(.lit) .embers, .cd-scene:not(.lit) .smoke { display: none; }
 .cd-scene:not(.lit) .coals { opacity: 0.45; }
 
 /* Slow, looping motion only. */
@@ -128,6 +124,9 @@ html:has(section.cd:not([hidden])) { background: #0a0807; }
 @keyframes cd-rise { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 85% { opacity: 0.6; } 100% { transform: translate(var(--dx), -170px); opacity: 0; } }
 .cd-scene .pf { animation: cd-smoke 9s linear infinite; opacity: 0; }
 @keyframes cd-smoke { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 0.7; } 100% { transform: translate(24px, -52px); opacity: 0; } }
+
+.cd-scene.lit .pump { transform-origin: 566px 300px; animation: cd-pump 5s ease-in-out infinite; }
+@keyframes cd-pump { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(0.62); } }
 
 /* The main control, under the furnace. Monospace and fixed width so it never moves. */
 .cd-bar { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; }
@@ -140,18 +139,16 @@ html:has(section.cd:not([hidden])) { background: #0a0807; }
 @media (prefers-reduced-motion: reduce) { .cd-scene * { animation: none !important; } .cd-scene .em, .cd-scene .pf { display: none; } }
 .cd .panel > .box { margin-top: 20px; }
 
-/* Flame colour by temperature (stage 0 is the orange drawn in the scene). */
-.cd-scene[data-stage="1"] .f1 { fill: #c8300f; } .cd-scene[data-stage="1"] .f2 { fill: #f0561a; } .cd-scene[data-stage="1"] .f3 { fill: #ff9a2e; } .cd-scene[data-stage="1"] .f4 { fill: #ffe08a; }
-.cd-scene[data-stage="1"] .halo circle { fill: #e8441a; } .cd-scene[data-stage="1"] #cd-fill { fill: #f0561a; }
-.cd-scene[data-stage="2"] .f1 { fill: #f08a1a; } .cd-scene[data-stage="2"] .f2 { fill: #ffc93a; } .cd-scene[data-stage="2"] .f3 { fill: #ffe98a; } .cd-scene[data-stage="2"] .f4 { fill: #fffbe6; }
-.cd-scene[data-stage="2"] .halo circle { fill: #ffb02e; } .cd-scene[data-stage="2"] #cd-fill { fill: #ffc93a; }
-.cd-scene[data-stage="3"] .f1 { fill: #ffc04a; } .cd-scene[data-stage="3"] .f2 { fill: #ffe6a0; } .cd-scene[data-stage="3"] .f3 { fill: #fff6dc; } .cd-scene[data-stage="3"] .f4 { fill: #ffffff; }
-.cd-scene[data-stage="3"] .halo circle { fill: #ffe3a8; } .cd-scene[data-stage="3"] #cd-fill { fill: #ffe6a0; }
-.cd-scene[data-stage="4"] .f1 { fill: #4f8cff; } .cd-scene[data-stage="4"] .f2 { fill: #8fc0ff; } .cd-scene[data-stage="4"] .f3 { fill: #d6ebff; } .cd-scene[data-stage="4"] .f4 { fill: #ffffff; }
-.cd-scene[data-stage="4"] .halo circle { fill: #5a9bff; } .cd-scene[data-stage="4"] #cd-fill { fill: #8fc0ff; }
-.cd-scene[data-stage="5"] .f1 { fill: #8a6cff; } .cd-scene[data-stage="5"] .f2 { fill: #b9a6ff; } .cd-scene[data-stage="5"] .f3 { fill: #e6deff; } .cd-scene[data-stage="5"] .f4 { fill: #ffffff; }
-.cd-scene[data-stage="5"] .halo circle { fill: #9a7cff; } .cd-scene[data-stage="5"] #cd-fill { fill: #b9a6ff; }
-.cd-scene[data-stage="1"] .mouth, .cd-scene[data-stage="2"] .mouth { fill: #3f1a08; }
-.cd-scene[data-stage="3"] .mouth { fill: #4a3314; }
-.cd-scene[data-stage="4"] .mouth { fill: #0e1c3a; }
-.cd-scene[data-stage="5"] .mouth { fill: #1c1440; }
+/* The fire's colour by temperature, dull red to violet. Everything it lights follows. */
+.cd [data-stage="1"] { --f1: #c8300f; --f2: #f0561a; --f3: #ff9a2e; --f4: #ffe08a; --mouth: #3f1a08; }
+.cd [data-stage="2"] { --f1: #f08a1a; --f2: #ffc93a; --f3: #ffe98a; --f4: #fffbe6; --mouth: #3f1a08; }
+.cd [data-stage="3"] { --f1: #ffc04a; --f2: #ffe6a0; --f3: #fff6dc; --f4: #ffffff; --mouth: #4a3314; }
+.cd [data-stage="4"] { --f1: #4f8cff; --f2: #8fc0ff; --f3: #d6ebff; --f4: #ffffff; --mouth: #0e1c3a; }
+.cd [data-stage="5"] { --f1: #8a6cff; --f2: #b9a6ff; --f3: #e6deff; --f4: #ffffff; --mouth: #1c1440; }
+
+/* The strips at the head of the sub-tabs (art/bands.js). */
+.cd-strip-fire .lick { transform-box: fill-box; transform-origin: 50% 100%; animation: cd-sway 5s ease-in-out infinite alternate; }
+.cd-strip-ash .flake { animation: cd-fall 14s linear infinite; opacity: 0; }
+@keyframes cd-fall { 0% { transform: translate(0, 0); opacity: 0; } 15%, 80% { opacity: 0.7; } 100% { transform: translate(-30px, 80px); opacity: 0; } }
+.cd .glass-accent .cd-tile.lit { background: radial-gradient(circle, var(--deep) 0%, #0d0907 85%); }
+.cd .glass-accent .cd-tile.lit .at { color: #d6fff8; }

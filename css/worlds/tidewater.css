@@ -114,12 +114,8 @@ html:has(section.tw:not([hidden])) { background: #060c11; }
 .tw .upgrade.owned .name { color: #fff; }
 
 /* --- The scene frame and its main control -------------------------------------- */
-.tw-scene { position: relative; width: min(100vw, 1600px); margin: 6px 0 14px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 420; text-align: left; }
-.tw-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
 .tw-scene .r { font: 400 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: var(--dim); }
 .tw-scene .w { font: 600 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: #fff; }
-.tw-scene .dark { fill: #03070a; }
-.tw-scene .rim { filter: drop-shadow(-2px 0 0 #3d6580); }
 
 .tw-bar { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; }
 .tw-bar .row { position: relative; display: block; margin: 0; }
@@ -135,18 +131,31 @@ html:has(section.tw:not([hidden])) { background: #060c11; }
 .tw .tw-tile select { max-width: 170px; }
 .tw .tw-tile .worth { font-size: 12px; color: var(--ink); }
 
-/* The scene: the land has a rim of moonlight along its top. */
-.tw-scene .land { filter: drop-shadow(0 -2px 0 #4a7490); }
-.tw-scene .saltbank { fill: #e6eef2; stroke: #b7c8d2; stroke-width: 2; stroke-linejoin: miter; }
-.tw-scene .peg.lit rect, .tw-scene .peg.lit polygon { fill: #5fa8cf; }
-.tw-scene .peg.lit .r { fill: #e6eef2; }
+/* The shore. */
+.tw-scene .r { fill: #a9c0cc; }
+.tw-scene .peg .flag { fill: #51687a; }
+.tw-scene .peg.lit .flag { fill: #6fd3ff; }
+.tw-scene .peg.lit .r { fill: #fff; }
 
 /* Slow, looping motion only. The sea moves one wave length and starts again. */
 #tw-sea { transition: transform 1.6s ease-in-out; }
-.tw-scene .wv { animation: tw-wave 6s linear infinite; }
-.tw-scene .wv.w2 { animation-duration: 8s; animation-direction: reverse; }
-.tw-scene .wv.w3 { animation-duration: 10s; }
+.tw .wv { animation: tw-wave 6s linear infinite; }
+.tw .wv.w2 { animation-duration: 8s; animation-direction: reverse; }
+.tw .wv.w3 { animation-duration: 10s; }
 @keyframes tw-wave { from { transform: translateX(0); } to { transform: translateX(-60px); } }
-.tw-scene .kb polygon { transform-box: fill-box; transform-origin: 50% 100%; animation: tw-sway 5s ease-in-out infinite alternate; }
-@keyframes tw-sway { from { transform: skewX(-3deg); } to { transform: skewX(3deg); } }
-.tw-scene .brine { transition: none; }
+.tw-scene .sway { animation: tw-sway 5s ease-in-out infinite alternate; }
+@keyframes tw-sway { from { transform: skewX(-4deg); } to { transform: skewX(4deg); } }
+.tw-scene .drift { animation: tw-drift 90s ease-in-out infinite alternate; }
+.tw-scene .drift.slow { animation-duration: 150s; animation-direction: alternate-reverse; }
+@keyframes tw-drift { from { transform: translateX(-40px); } to { transform: translateX(50px); } }
+.tw-scene .glade { animation: tw-glade 7s ease-in-out infinite alternate; }
+@keyframes tw-glade { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
+.tw-scene .fish { animation: tw-drift 60s ease-in-out infinite alternate; }
+.tw-scene .boat { transform-origin: 0 0; animation: tw-rock 7s ease-in-out infinite alternate; }
+@keyframes tw-rock { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+.tw-scene.open .turn { animation: tw-turn 60s linear infinite; }
+@keyframes tw-turn { to { transform: rotate(360deg); } }
+
+/* The strips at the head of the sub-tabs (art/bands.js). */
+.tw-strip-lines .p { --wrack: #1c303d; --weed: #1a2c38; --shell: #243b4a; }
+.tw-strip-lines .p.on { --wrack: #5fa8cf; --weed: #3f9460; --shell: #f2f6f7; }

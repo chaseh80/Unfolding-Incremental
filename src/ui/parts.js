@@ -2,6 +2,7 @@
 import { h, setText, setGlow, setShown, setClass, setDisabled } from './dom.js';
 import { Decimal, format, formatInt } from '../core/num.js';
 import { shineRate } from '../atlas.js';
+import { glyph } from './art/glyphs.js';
 
 export function setWidth(el, frac) {
   const w = (Math.max(0, Math.min(1, frac || 0)) * 100).toFixed(1) + '%';
@@ -24,13 +25,14 @@ export function startBox(text, label, onClick) {
  * seen(): an object to remember how many cards have been shown
  * note(u): an optional extra line, such as something the upgrade needs
  * blocked(u): true when the upgrade can't be bought whatever you can afford
+ * art: which set of pictures the tiles use (art/glyphs.js)
  */
-export function upgradeGrid(list, { owned, have, buy, unit, seen, shownKey, visible = () => true, ahead = 3, note = null, blocked = () => false }) {
+export function upgradeGrid(list, { owned, have, buy, unit, seen, shownKey, visible = () => true, ahead = 3, note = null, blocked = () => false, art = '' }) {
   const cards = list.map((u) => {
     const cost = h('span', { class: 'cost' });
     const need = h('span', { class: 'need' });
     const el = h('button', { class: 'upgrade', onclick: () => buy(u.id) },
-      h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text), need, cost);
+      glyph(art, u.id), h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text), need, cost);
     return { u, el, cost, need };
   });
   return {
@@ -120,13 +122,14 @@ export function subTabs(tabs, { current, choose, visited }) {
  * stands, chimes. Ones you have seen before show their name and effect; the
  * next one shows only its threshold.
  */
-export function pointList(list, label) {
+export function pointList(list, label, art = '') {
   const rows = list.map((p) => {
     const name = h('b');
     const text = h('p');
     const now = h('p', { class: 'now' });
-    const li = h('li', {}, h('div', { class: 'deg' }, label(p)), h('div', { class: 'what' }, name, text, now));
-    return { p, li, name, text, now };
+    const pic = glyph(art, p.id);
+    const li = h('li', {}, h('div', { class: 'deg' }, label(p)), pic, h('div', { class: 'what' }, name, text, now));
+    return { p, li, name, text, now, pic };
   });
   return {
     el: h('ul', { class: 'points wide' }, rows.map((r) => r.li)),
@@ -136,6 +139,7 @@ export function pointList(list, label) {
         setShown(r.li, i <= known && i < limit);
         setClass(r.li, 'lit', i < lit);
         setClass(r.li, 'unknown', i >= known);
+        if (r.pic) setShown(r.pic, i < known);
         setText(r.name, i < known ? r.p.name : '???');
         setText(r.text, i < known ? r.p.text : '');
         const w = i < known && i < lit ? worth[r.p.id] : null;

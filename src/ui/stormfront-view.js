@@ -2,10 +2,15 @@
 // css/worlds/stormfront.css. Three sub-tabs: the storm itself, the peals,
 // and fulgurite.
 import { h, setText, setGlow, setShown, setClass, setDisabled, confirmBox } from './dom.js';
+import { pealsBand, fulguriteBand, pieces } from './art/bands.js';
+import { glyph } from './art/glyphs.js';
 import { format, formatInt, formatMult, formatTime } from '../core/num.js';
 import { setWidth, upgradeGrid, feedRow, subTabs, resetBox, breakdown, shineStat, real, speedLabel } from './parts.js';
 import { struckPower, paceMult } from '../worlds/links.js';
 import * as sf from '../worlds/stormfront.js';
+import { backdrop } from './art/stormfront.js';
+import { showFirst } from './art/kit.js';
+import { dec } from './scene.js';
 
 const amount = (x) => format(x, 1);
 const whole = (x) => formatInt(x);
@@ -56,13 +61,11 @@ export function buildStormfront(game) {
   const tensionText = h('div', { class: 'sf-tension' });
   const strikeBtn = h('button', { class: 'act primary sf-big', onclick: () => sf.strike(S()) });
   const rodNote = h('span', { class: 'sf-tag' }, 'Automatic');
-  // The strike button lives in the sky of the Aim scene once that exists, so it
-  // sits next to the choice of target. Before then it is under the charge.
+  // The strike button lives in the sky of the scene, by the choice of target.
   const strikeGroup = h('div', { class: 'row' }, strikeBtn, h('kbd', {}, 'S'), rodNote);
-  const strikeSlot = h('div', {}, strikeGroup);
   const strikeBar = h('div', { class: 'sf-strikebar' });
-  const cloudLive = h('div', {}, chargeAmount, h('div', { class: 'sf-sub' }, 'charge'), holdMeter, tensionText, strikeSlot);
-  const cloudBox = h('div', { class: 'sf-panel sf-cloudbox' }, startBtn, cloudLive);
+  const cloudLive = h('div', {}, chargeAmount, h('div', { class: 'sf-sub' }, 'charge'), holdMeter, tensionText);
+  const cloudBox = h('div', { class: 'sf-panel sf-cloudbox' }, cloudLive);
 
   function updateCloud(c, d) {
     setText(chargeAmount, amount(c.charge));
@@ -103,16 +106,6 @@ export function buildStormfront(game) {
 
   const f0 = (n) => n.toFixed(0);
   const P = (pts) => pts.map((q) => q.map(f0).join(' ')).join('L');
-  function rng(seed) {
-    return () => {
-      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const R = rng(31);
-
   function cogPath(cx, cy, r, teeth, hole) {
     const pts = [];
     const r0 = r * 0.72;
@@ -134,41 +127,6 @@ export function buildStormfront(game) {
       pts.push(`${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`);
     }
     return pts.join(' ');
-  }
-
-  function ridge(seed, lo, hi, fill, cls) {
-    const r = rng(seed);
-    const pts = [[VX - 10, G]];
-    let x = VX - 10;
-    while (x < VX + VW + 10) { x += 40 + r() * 90; pts.push([x, G - (lo + r() * (hi - lo))]); }
-    pts.push([VX + VW + 10, G]);
-    return `<path class="${cls}" d="M${P(pts)}Z" fill="${fill}"/>`;
-  }
-  // A cloud deck: a flat top and a faceted underside, drifting on its own.
-  function deck(seed, base, spread, bell, g, c, fill, rim) {
-    const r = rng(seed), bot = [];
-    let x = -320;
-    while (x < 1470) {
-      const b = Math.max(0, 1 - Math.pow((x - 575) / 560, 2));
-      bot.push([x, base + r() * spread + bell * b]);
-      x += 46 + r() * 64;
-    }
-    return `<g class="${g}"><path class="${c}" d="M-320 -8L${P(bot)}L1470 -8Z" fill="${fill}"/><path d="M${P(bot)}" fill="none" stroke="${rim}" stroke-width="3"/></g>`;
-  }
-
-  function backdrop() {
-    let s = `<defs><pattern id="sf-rain" width="14" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(12)"><path d="M3 4V16M10 24V36" stroke="#cfdcff" stroke-opacity=".22" stroke-width="1.5"/>${reduced ? '' : '<animateTransform attributeName="patternTransform" type="translate" values="0 0;0 40" dur="1.2s" repeatCount="indefinite" additive="sum"/>'}</pattern></defs>`;
-    [['#1a2140', 0, 60], ['#222b50', 60, 120], ['#2b365e', 120, 180], ['#364570', 180, 230], ['#42527f', 230, 270], ['#51629a', 270, G]]
-      .forEach(([c, a, b]) => { s += `<rect x="${VX}" y="${a}" width="${VW}" height="${b - a + 1}" fill="${c}"/>`; });
-    for (let i = 0; i < 46; i++) s += `<rect x="${f0(VX + R() * VW)}" y="${f0(8 + R() * 120)}" width="2" height="2" fill="#cfdcff" opacity="${(0.25 + R() * 0.4).toFixed(2)}"/>`;
-    s += '<circle cx="-110" cy="124" r="50" fill="#42527f"/><circle cx="-110" cy="124" r="37" fill="#dfe8fa"/>';
-    s += ridge(4, 36, 88, '#3b4a7a', 'rg1') + ridge(9, 14, 46, '#2d3a66', 'rg2');
-    s += deck(2, 44, 36, 0, 'd1', 'cb', '#3a4a78', '#6f84bf');
-    s += deck(8, 30, 34, 10, 'd2', 'cm', '#2c3962', '#52669f');
-    s += deck(5, 14, 16, 74, 'd3', 'cf', '#1c2548', '#3d4f8a');
-    s += `<rect x="${VX}" y="60" width="${VW}" height="${G - 60}" fill="url(#sf-rain)"/>`;
-    s += `<rect x="${VX}" y="${G}" width="${VW}" height="${VH - G}" fill="#1b2244"/><rect x="${VX}" y="${G}" width="${VW}" height="4" fill="#7f95d6"/>`;
-    return s;
   }
 
   // The silhouettes. Dark shapes with a rim of light on one side; the aimed one
@@ -209,7 +167,7 @@ export function buildStormfront(game) {
 
   // Build the scene once.
   let svgMarkup = `<svg id="sf-sv" viewBox="${VX} 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Targets for the next strike">`;
-  svgMarkup += backdrop();
+  svgMarkup += `<g transform="translate(${VX} 0)">${backdrop(VH, !reduced)}</g>`;
   for (const id of ORDER) {
     const [inner, [x0, y0, x1, y1]] = SIL[id];
     svgMarkup += `<g class="pos" data-aim="${id}" data-sil="${id}"><g class="st">${inner}<path class="mkr" d="M${NOM[id] - 9} ${y0 - 26}h18l-9 14z"/><rect class="hit" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/></g></g>`;
@@ -217,9 +175,9 @@ export function buildStormfront(game) {
   for (const id of ORDER) {
     svgMarkup += `<g class="lab" data-aim="${id}" data-lab="${id}"><text class="n" y="326"></text><text class="r" y="345"></text><text class="w" y="364"></text></g>`;
   }
-  svgMarkup += `<g id="sf-fx"></g><rect class="flash" id="sf-flash" x="${VX}" y="0" width="${VW}" height="${VH}"/></svg>`;
+  svgMarkup += `<g id="sf-fx"></g><rect class="flash" id="sf-flash" x="${VX - 480}" y="0" width="${VW + 960}" height="${VH}"/></svg>`;
 
-  const scene = h('div', { class: 'sf-scene' });
+  const scene = h('div', { class: 'sf-scene stage' });
   scene.innerHTML = svgMarkup;
   const sv = scene.querySelector('#sf-sv');
   const fxLayer = scene.querySelector('#sf-fx');
@@ -241,7 +199,7 @@ export function buildStormfront(game) {
 
   // Which targets are open decides where they stand.
   const spot = {};
-  let spotKey = '';
+  let spotKey = null;
   function layout(open) {
     const key = open.join();
     if (key === spotKey) return;
@@ -328,13 +286,15 @@ export function buildStormfront(game) {
   const aimBox = h('div', { class: 'sf-panel sf-aim' },
     aimRule,
     scene, aimDetail);
+  strikeBar.append(h('div', { class: 'row' }, startBtn), strikeGroup);
   scene.append(strikeBar);
+  const glass = [...scene.querySelectorAll('.glass')];
 
   function updateAim(c, d) {
     const aim = d.aimed ? c.aim : 'ground';
     const worldPower = POWER[struckPower(S())];
     const mastPower = POWER[c.fulgUp.ion ? sf.BAL.mastPowerIon : sf.BAL.mastPower];
-    const open = ORDER.filter((id) => sf.targetOpen(S(), id));
+    const open = c.open ? ORDER.filter((id) => sf.targetOpen(S(), id)) : [];
     layout(open);
 
     for (const id of open) {
@@ -402,19 +362,23 @@ export function buildStormfront(game) {
   const pealTiles = sf.PEALS.map((p) => {
     const name = h('b');
     const text = h('span', { class: 'text' });
-    const el = h('div', { class: 'sf-peal' }, h('span', { class: 'at' }, whole(p.strike)), name, text);
-    return { p, el, name, text };
+    const pic = glyph('stormfront', p.id);
+    const el = h('div', { class: 'sf-peal' }, h('span', { class: 'at' }, whole(p.strike)), pic, name, text);
+    return { p, el, name, text, pic };
   });
   const bestText = h('span', { class: 'sf-sub' });
-  const pealBox = h('div', { class: 'sf-panel' }, h('h3', {}, 'Peals', bestText), h('div', { class: 'sf-peals' }, pealTiles.map((k) => k.el)));
+  const strikes = pealsBand(sf.PEALS.length);
+  const pealBox = h('div', { class: 'sf-panel' }, strikes.el, h('h3', {}, 'Peals', bestText), h('div', { class: 'sf-peals' }, pealTiles.map((k) => k.el)));
 
   function updatePeals(c, d) {
+    strikes.set(d.peals);
     setText(bestText, `Biggest strike ${amount(c.bestStrike)}`);
     const cap = sf.pealCap(S());
     pealTiles.forEach((k, i) => {
       setShown(k.el, i <= c.bestPeals && i < cap);
       setClass(k.el, 'lit', i < d.peals);
       setClass(k.el, 'unknown', i >= c.bestPeals);
+      setShown(k.pic, i < c.bestPeals);
       setText(k.name, i < c.bestPeals ? k.p.name : '???');
       setText(k.text, i < c.bestPeals ? k.p.text : '');
     });
@@ -430,10 +394,12 @@ export function buildStormfront(game) {
     unit: 'fulgurite',
     seen: () => F().seen,
     shownKey: 'fulgCards',
+    art: 'stormfront',
     note: (u) => sf.needText(u),
     blocked: (u) => !sf.needMet(S(), u),
   });
-  const fulgBox = h('div', { class: 'sf-panel gold' }, h('h3', {}, 'Fulgurite', fulgText), fulgGrid.el);
+  const sand = fulguriteBand();
+  const fulgBox = h('div', { class: 'sf-panel gold' }, sand.el, h('h3', {}, 'Fulgurite', fulgText), fulgGrid.el);
 
   const stormPanel = h('div', {}, aimBox,
     h('div', { class: 'sf-layout' },
@@ -463,22 +429,23 @@ export function buildStormfront(game) {
 
     const active = tabs.update((tab) => tab.open(c));
     // Draw a strike that happened since the last frame, where it landed.
-    if (lastStrikes !== null && c.strikes > lastStrikes && active.id === 'storm' && c.seen.mast && !document.hidden) {
+    if (lastStrikes !== null && c.strikes > lastStrikes && active.id === 'storm' && !document.hidden) {
       const aimed = lastAim !== 'ground';
       if (aimed || p / sf.calc(S()).holdMax < 0.5) strikeAt(lastAim, aimed);
     }
     lastStrikes = c.strikes;
     lastAim = d.aimed ? c.aim : 'ground';
     shine.set(d.shine, c.pending, p);
-    setShown(startBtn, !c.open);
+    setShown(startBtn.parentNode, !c.open);
+    setShown(strikeGroup, c.open);
+    setClass(scene, 'clear', !c.open);
+    showFirst(glass, c.fulgurite.gt(0) ? Math.min(glass.length, 1 + Math.floor(dec(c.fulgurite) / 4)) : 0);
     setShown(cloudLive, c.open);
     setClass(cloudBox, 'clear', !c.open);
     if (c.open) updateCloud(c, d);
-    const sceneOn = c.open && !!c.seen.mast;
-    const home = sceneOn ? strikeBar : strikeSlot;
-    if (strikeGroup.parentNode !== home) home.append(strikeGroup);
-    setShown(aimBox, sceneOn);
-    if (c.open && c.seen.mast) updateAim(c, d);
+    updateAim(c, d);
+    setShown(aimRule, c.open && !!c.seen.mast);
+    setShown(aimDetail, c.open && !!c.seen.mast);
 
     const free = !!c.fulgUp.spotter;
     setShown(feedBox, c.open);
@@ -499,6 +466,7 @@ export function buildStormfront(game) {
     if (c.seen.pass) {
       const falling = S().atlas.nodes.s_fulg ? `, +${format(d.fulgGain.mul(sf.BAL.passiveFulgPerSecond * p), 1)} per second` : '';
       setGlow(fulgText, `[Charge ×${format(d.bed, 2)}]${falling}`);
+      sand.set(pieces(c.fulgurite, 2));
       fulgGrid.update();
     }
   }

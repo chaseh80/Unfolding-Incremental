@@ -139,7 +139,7 @@ document.getElementById('app').append(
   h('header', { class: 'top' },
     h('h1', {}, 'Manifold'),
     h('nav', { class: 'tabs' }, views.map((v) => v.btn)),
-    h('span', { class: 'version' }, 'v0.19')),
+    h('span', { class: 'version' }, 'v0.22')),
   ...views.map((v) => v.view.el));
 
 function currentView() {

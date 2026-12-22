@@ -113,12 +113,8 @@ html:has(section.atl:not([hidden])) { background: #0a0b10; }
 .atl .upgrade.owned .name { color: #fff; }
 
 /* --- The scene frame and its main control -------------------------------------- */
-.atl-scene { position: relative; width: min(100vw, 1600px); margin: 6px 0 14px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 420; text-align: left; }
-.atl-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
 .atl-scene .r { font: 400 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: var(--dim); }
 .atl-scene .w { font: 600 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: #fff; }
-.atl-scene .dark { fill: #050508; }
-.atl-scene .rim { filter: drop-shadow(-2px 0 0 #e8e2d4); }
 
 .atl-bar { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; }
 .atl-bar .row { position: relative; display: block; margin: 0; }
@@ -151,28 +147,18 @@ html:has(section.atl:not([hidden])) { background: #0a0b10; }
 .atl .group[data-g=hollow] h3 { color: #b28cf0; }
 .atl .group[data-g=stormfront] h3 { color: #a9d8ff; }
 
-/* The chart */
-.atl-scene .sky { fill: #0a0b10; }
-.atl-scene .band.a { fill: #12141c; }
-.atl-scene .band.b { fill: #0b0c12; }
-.atl-scene .band.c { fill: #10121a; }
-.atl-scene .band.d { fill: #0a0b10; }
-.atl-scene .ticks { fill: none; stroke: #2b2e3c; stroke-width: 16; stroke-dasharray: 2 14; }
-.atl-scene .dust { fill: #4a4d5c; }
-.atl-scene .dust.big { fill: #7a7d8c; }
-.atl-scene .ground { fill: #050508; }
+/* The map (art/layers.js) */
 .atl-scene .seg { stroke: #2f3242; stroke-width: 2; stroke-dasharray: 5 7; }
 .atl-scene .seg.open { stroke: #8f8c86; stroke-dasharray: none; }
-.atl-scene .unseen { fill: none; stroke: #3a3d4c; stroke-width: 2; stroke-dasharray: 3 4; }
-.atl-scene .node { filter: drop-shadow(4px 5px 0 #050508); }
+.atl-scene .unseen { stroke: #3a3d4c; stroke-width: 2; stroke-dasharray: 3 4; }
 .atl-scene .halo, .atl-scene .spike { display: none; }
-.atl-scene .ring { fill: #0a0b10; stroke: var(--c); stroke-width: 4; }
-.atl-scene .core { fill: var(--c); opacity: 0.45; }
-.atl-scene .node.shining .core { opacity: 1; }
-.atl-scene .node.shining .halo { display: block; fill: var(--c); opacity: 0.16; }
-.atl-scene .node.shining .spike { display: block; fill: var(--c); }
-.atl-scene .spin { transform-box: fill-box; transform-origin: center; animation: atl-turn 400s linear infinite; }
-@keyframes atl-turn { to { transform: rotate(360deg); } }
+.atl-scene .halo { opacity: 0.16; }
+.atl-scene .spike.soft { opacity: 0.55; }
+.atl-scene .dimmer { opacity: 0.55; }
+.atl-scene .shining .halo, .atl-scene .shining .spike { display: block; }
+.atl-scene .shining .dimmer { display: none; }
+.atl-scene .route { opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.atl-scene .route.show { opacity: 1; }
 
 .atl-cols { position: absolute; left: 0; right: 0; top: 52%; display: grid; grid-template-columns: repeat(6, 1fr); }
 .atl-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }

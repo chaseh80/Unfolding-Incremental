@@ -115,12 +115,8 @@ html:has(section.cw:not([hidden])) { background: #110c08; }
 .cw .upgrade.owned .name { color: #fff; }
 
 /* --- The scene frame and its main control -------------------------------------- */
-.cw-scene { position: relative; width: min(100vw, 1600px); margin: 6px 0 14px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 420; text-align: left; }
-.cw-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
 .cw-scene .r { font: 400 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: var(--dim); }
 .cw-scene .w { font: 600 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: #fff; }
-.cw-scene .dark { fill: #0a0604; }
-.cw-scene .rim { filter: drop-shadow(-2px 0 0 #f0d58a); }
 
 .cw-bar { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; }
 .cw-bar .row { position: relative; display: block; margin: 0; }
@@ -137,37 +133,22 @@ html:has(section.cw:not([hidden])) { background: #110c08; }
 .cw-sub { display: block; font-size: 13px; color: var(--dim); margin-top: 2px; }
 .cw-tag { font-size: 12px; color: var(--acc); }
 
-/* The movement scene: flat shapes, hard shadows, a light catching the left edge */
-.cw-scene .plate { fill: #1a120a; }
-.cw-scene .rail { fill: #0d0804; }
-.cw-scene .edge { fill: #4a3622; }
-.cw-scene .bg { filter: drop-shadow(-2px 0 0 #4a3822); }
-.cw-scene .bgcog { fill: #271b10; }
-.cw-scene .bgcog.far { fill: #21170d; }
-.cw-scene .bgcog.deep { fill: #1b130a; }
-.cw-scene .arbor { fill: #33261a; }
-.cw-scene .arbor-edge { fill: #5a4528; }
-.cw-scene .screw { fill: #6b5230; }
-.cw-scene .slot { fill: #1a120a; }
-.cw-scene .front { filter: drop-shadow(-2px 0 0 #f0d58a) drop-shadow(4px 5px 0 #0a0604); }
-.cw-scene .wheel-ring { fill: none; stroke: #c29a44; stroke-width: 12; }
-.cw-scene .wheel-bar { fill: #c29a44; }
-.cw-scene .wheel-hub { fill: #a07c30; }
-.cw-scene .spring-line { fill: none; stroke: #6b5230; stroke-width: 2.5; }
-.cw-scene .barrel { fill: #3d2c18; stroke: #c29a44; stroke-width: 8; }
-.cw-scene .spring-coil { fill: none; stroke: #c29a44; stroke-width: 4; }
-.cw-scene .bell .hang { fill: #4a3622; }
+/* The movement scene (art/clockwork.js) */
 .cw-scene .bell .shell { fill: #3a2a18; }
+.cw-scene .bell .glint, .cw-scene .bell .lipb { fill: #4a3622; }
 .cw-scene .bell .clap { fill: #4a3622; }
 .cw-scene .bell.lit .shell { fill: #d9b45a; }
+.cw-scene .bell.lit .glint { fill: #fbe9b4; }
+.cw-scene .bell.lit .lipb { fill: #a07c30; }
 .cw-scene .bell.lit .clap { fill: #f0d58a; }
-.cw-scene .bell.lit { filter: drop-shadow(-2px 0 0 #f0d58a) drop-shadow(3px 4px 0 #0a0604); }
 
-.cw-scene .spin, .cw-scene .rock { transform-box: fill-box; transform-origin: center; animation-play-state: paused; }
-.cw-scene .spin { animation: cw-turn var(--t, 90s) linear infinite; }
+.cw-scene .spin, .cw-scene .rock, .cw-scene .tick-tock { transform-origin: 0 0; }
+.cw-scene .spin { animation: cw-turn var(--t, 90s) linear infinite paused; }
 .cw-scene .spin.rev { animation-direction: reverse; }
-.cw-scene .rock { animation: cw-rock 2.6s ease-in-out infinite; }
-.cw-scene.running .spin, .cw-scene.running .rock { animation-play-state: running; }
+.cw-scene .rock { animation: cw-rock 2.6s ease-in-out infinite paused; }
+.cw-scene .tick-tock { animation: cw-tock 2.6s ease-in-out infinite paused; }
+@keyframes cw-tock { 0%, 45% { transform: rotate(5deg); } 50%, 95% { transform: rotate(-5deg); } 100% { transform: rotate(5deg); } }
+.cw-scene.running .spin, .cw-scene.running .rock, .cw-scene.running .tick-tock { animation-play-state: running; }
 @keyframes cw-turn { to { transform: rotate(360deg); } }
 @keyframes cw-rock { 0% { transform: rotate(0); } 25% { transform: rotate(34deg); } 75% { transform: rotate(-34deg); } 100% { transform: rotate(0); } }
 
@@ -250,3 +231,11 @@ html:has(section.cw:not([hidden])) { background: #110c08; }
 .cw-tile.unknown { border-color: var(--line); }
 .cw-tile.unknown b { color: var(--dim); letter-spacing: 0.3em; }
 .cw-tile { min-height: 110px; }
+
+/* The strips at the head of the sub-tabs (art/bands.js). */
+.cw-strip-chimes .p { --metal: #3a2a18; --shine: #4a3622; --low: #2a1d10; }
+.cw-strip-chimes .p.on { --metal: #d9b45a; --shine: #fbe9b4; --low: #a07c30; }
+.cw-strip-parts .p { --face: #b8a67e; }
+.cw-strip-parts .p.on { --face: #fff6e0; }
+.cw-strip-parts .spin { transform-origin: 0 0; animation: cw-turn var(--t, 90s) linear infinite; }
+.cw-strip-parts .spin.rev { animation-direction: reverse; }
