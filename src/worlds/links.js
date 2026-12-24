@@ -27,12 +27,29 @@ export function outsideMult(state, world) {
 
 /** What Eclipse multiplies all starlight by. */
 export function lightMult(state) {
-  return (state.eclipse.light || 1) * (state.grove.ringLight || 1) * (state.clockwork.orreryLight || 1) * (state.hollow.abyssLight || 1) * (state.stormfront.skyLight || 1);
+  return (state.eclipse.light || 1) * (state.grove.ringLight || 1) * (state.clockwork.orreryLight || 1) * (state.hollow.abyssLight || 1) * (state.stormfront.skyLight || 1) * ((state.nova && state.nova.light) || 1);
 }
 
 /** How many times faster Eclipse and Nova make a world run. */
 export function paceMult(state, world) {
-  return (state.eclipse.pace[world] || 1) * ((state.nova && state.nova.pace) || 1);
+  const n = state.nova;
+  return (state.eclipse.pace[world] || 1) * ((n && n.pace) || 1) * ((n && n.paceOf[world]) || 1);
+}
+
+/** Whether a world's lock is being tried. Then nothing outside the world boosts it, and it keeps its lock's rules. */
+export function onTrial(state, world) {
+  return !!state.nova && state.nova.trial === world;
+}
+
+/** What Nova's own stars for a world add up to (sky.js, WORLD_STARS). */
+export function starsFor(state, world) {
+  return (state.nova && state.nova.stars[world]) || {};
+}
+
+/** How a world that has earned it plays itself: { on, at }, or null. */
+export function selfPlay(state, world) {
+  const n = state.nova;
+  return n && n.beaten[world] && n.auto[world].on && n.trial !== world ? n.auto[world] : null;
 }
 
 /** What a charged Steady hands multiplies every passive reset gain by. */

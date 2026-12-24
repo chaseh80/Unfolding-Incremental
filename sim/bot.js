@@ -16,7 +16,9 @@ import * as sf from '../src/worlds/stormfront.js';
 import { actObservatory } from './stargazer.js';
 import * as obs from '../src/observatory.js';
 import * as nova from '../src/nova.js';
-import { paceMult } from '../src/worlds/links.js';
+import { solve } from './locks.js';
+import { BOARDS } from '../src/locks/index.js';
+import { paceMult, onTrial } from '../src/worlds/links.js';
 
 function cheapest(list, owned, ok = () => true) {
   let best = null;
@@ -41,7 +43,7 @@ function shouldFold(state, world, every) {
   if (next && a.starlight.add(w.pending.floor()).gte(atlas.costOf(state, next))) return true;
   // Soft capped, it is hardly growing: a third of everything so far will do.
   const mod = { cinder, tidewater: tw, grove, clockwork: cw, hollow, stormfront: sf }[world];
-  if (w.pending.gte(a.total.div(3)) && atlas.shineRate(mod.calc(state).shine, w.pending, paceMult(state, world)).soft) return true;
+  if (w.pending.gte(a.total.div(3)) && atlas.shineRate(mod.calc(state).shine, w.pending, paceMult(state, world), atlas.softHours(state)).soft) return true;
   return w.pending.gte(a.total.max(1));
 }
 
@@ -51,10 +53,41 @@ function actAtlas(state) {
   while (nova.clearOpen(state) && state.atlas.starlight.gte(nova.clearCost(state).mul(10)) && nova.buyClear(state));
 }
 
+// How fast Cinder has to run before the stand-in tries its lock: Cinder gives
+// nothing meanwhile, so it waits until that is quick.
+const LOCK_PACE = Number((globalThis.process && process.env.LOCK_PACE) || 48);
+
+// How the stand-in plays the lock (LOCK_PLAY): 'swap' gathers ash with one set of
+// upgrades and burns hot with another, 'stay' keeps the best single set, 'first'
+// keeps the first three on the page. None of them touches the damper.
+const LOCK_PLAY = (globalThis.process && process.env.LOCK_PLAY) || 'swap';
+const LOCK_SETS = {
+  swap: [['deep', 'hot', 'kiln'], ['deep', 'clamp', 'kiln']],
+  stay: [['deep', 'clamp', 'hot']],
+  first: [['dry', 'deep', 'clamp']],
+};
+const LOCK_SWAP = 1e28; // ash at which 'swap' changes over: anywhere from 2e27 to 1e29 is nearly as good
+const LOCK_FILL = ['deep', 'hot', 'clamp', 'dry', 'double', 'clinker', 'kiln', 'memory'];
+
+function actLock(state) {
+  const c = state.cinder;
+  const next = () => cheapest(cinder.ASH_UPGRADES, { ...c.ashUp, ...c.shelf });
+  for (let u = next(); u && cinder.buyAshUpgrade(state, u.id); u = next());
+  const sets = LOCK_SETS[LOCK_PLAY];
+  const plan = sets[sets.length > 1 && c.totalAsh.gte(LOCK_SWAP) ? 1 : 0];
+  const want = [...plan, ...LOCK_FILL.filter((id) => !plan.includes(id))].filter((id) => c.shelf[id]).slice(0, cinder.BAL.lock.slots);
+  for (const id of c.picks.slice()) if (!want.includes(id)) cinder.pickAsh(state, id);
+  for (const id of want) if (!c.picks.includes(id)) cinder.pickAsh(state, id);
+  const on = cinder.picksOn(c);
+  if (c.picks.some((id) => !on.includes(id))) cinder.burnDown(state);
+}
+
 function actCinder(state, every) {
+  if (nova.canTry(state, 'cinder') && paceMult(state, 'cinder') >= LOCK_PACE) nova.beginTrial(state, 'cinder');
   const c = state.cinder;
   if (!c.lit) cinder.strike(state);
   cinder.feedAll(state);
+  if (onTrial(state, 'cinder')) { actLock(state); return; }
   for (let u = cheapest(cinder.ASH_UPGRADES, c.ashUp); u && cinder.buyAshUpgrade(state, u.id); u = cheapest(cinder.ASH_UPGRADES, c.ashUp));
   for (let u = cheapest(cinder.GLASS_UPGRADES, c.glassUp); u && cinder.buyGlassUpgrade(state, u.id); u = cheapest(cinder.GLASS_UPGRADES, c.glassUp));
 
@@ -514,6 +547,7 @@ export function simulate({ every = 3, hours = 24, until = null, keepLog = false,
   while (t < limit && !(until && marks[until] !== undefined)) {
     if (t >= nextAct) {
       actAtlas(state);
+      if (state.nova.count > 0) for (const w of Object.keys(BOARDS)) if (nova.canTry(state, w)) solve(state, w);
       if (worlds.cinder) actCinder(state, every);
       if (worlds.tidewater) actTidewater(state, every);
       if (worlds.grove) actGrove(state, every);

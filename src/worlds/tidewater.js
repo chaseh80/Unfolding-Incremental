@@ -9,7 +9,7 @@ import { Decimal, D } from '../core/num.js';
 import { costAt, affordableLevel, LIMITS } from '../core/scaling.js';
 import { emit } from '../core/events.js';
 import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
-import { outsideMult, lightMult, passiveBoost } from './links.js';
+import { outsideMult, lightMult, passiveBoost, starsFor } from './links.js';
 
 // ---------------------------------------------------------------------------
 // Balance
@@ -236,7 +236,8 @@ export function calc(state) {
   const passed = (id) => lines > LINE_INDEX[id];
 
   const E = state.eclipse.up;
-  const moonStep = E.t_moon ? 2 : U.pull ? BAL.moonMultPull : BAL.moonMult;
+  const stars = starsFor(state, 'tidewater');
+  const moonStep = (E.t_moon ? 2 : U.pull ? BAL.moonMultPull : BAL.moonMult) + (stars.moon || 0);
   const moon = Decimal.pow(moonStep, t.feeds.moon);
 
   let fill = D(1 + t.feeds.channel * BAL.channelFill).mul(moon);
@@ -251,16 +252,17 @@ export function calc(state) {
 
   let pool = D(BAL.basePool).mul(Decimal.pow(BAL.poolMult, t.feeds.pool));
   if (U.seawall) pool = pool.mul(8);
+  pool = pool.mul(stars.pool || 1);
   if (E.t_pool) pool = D('1e9000'); // pools never limit a tide
 
   // How much salt each measure of brine leaves behind.
   const kelpPower = U.beds ? BAL.kelpPowerBeds : BAL.kelpPower;
-  const kelpTides = BAL.kelpTides / (passed('light') ? 2 : 1);
+  const kelpTides = BAL.kelpTides / (passed('light') ? 2 : 1) / (stars.kelp || 1);
   const kelp = t.seen.kelp ? Math.pow(1 + t.kelp / kelpTides, kelpPower) : 1;
   const driftBed = t.totalDriftwood.add(1).pow(BAL.driftBedPower);
   const lineMult = passed('causeway') ? Math.pow(E.t_lines ? 2 : BAL.lineMult, lines) : 1;
   const brain = reefMult(state, 'brain');
-  let strength = D(kelp).mul(driftBed).mul(lineMult).mul(brain);
+  let strength = D(kelp).mul(driftBed).mul(lineMult).mul(brain).mul(stars.salt || 1);
   if (U.groynes) strength = strength.mul(3);
   if (N.t_star) strength = strength.mul(nodeWorth(state, 't_star'));
   if (N.r_timber) strength = strength.mul(nodeWorth(state, 'r_timber'));
@@ -275,7 +277,7 @@ export function calc(state) {
   const perTide = dried.mul(strength);
   const income = perTide.div(t.period);
 
-  let driftMult = D(1);
+  let driftMult = D(stars.drift || 1);
   if (passed('wood')) driftMult = driftMult.mul(2);
   driftMult = driftMult.mul(reefMult(state, 'stag'));
   const canStorm = passed('storm') && t.calmSalt.gte(BAL.driftNeedsSalt);
@@ -345,7 +347,7 @@ export function setPeriod(state, period) {
   t.nextPeriod = Math.max(BAL.minPeriod, Math.min(BAL.maxPeriod, period));
 }
 
-function resetCalm(t, keepKelp = false) {
+function resetCalm(t, keepKelp = false, keepHalf = false) {
   t.salt = D(BAL.startSalt);
   t.calmSalt = D(0);
   t.brine = D(0);
@@ -354,7 +356,7 @@ function resetCalm(t, keepKelp = false) {
   t.tideSalt = D(0);
   t.lastTide = D(0);
   t.tides = 0;
-  if (!keepKelp) t.kelp = t.driftUp.holdfast ? Math.floor(t.kelp * BAL.holdfastKeeps) : 0;
+  if (!keepKelp) t.kelp = Math.floor(t.kelp * (keepHalf ? 0.5 : t.driftUp.holdfast ? BAL.holdfastKeeps : 0));
   t.bestTide = D(0);
   t.calmTime = 0;
 }
@@ -378,7 +380,7 @@ export function storm(state) {
   t.totalDriftwood = t.totalDriftwood.add(d.driftGain);
   t.storms += 1;
   emit('storm', { gain: d.driftGain, time: t.calmTime });
-  resetCalm(t, !!state.eclipse.up.t_kelp);
+  resetCalm(t, !!state.eclipse.up.t_kelp, !!(state.nova && state.nova.flags.oldKelp));
   return true;
 }
 

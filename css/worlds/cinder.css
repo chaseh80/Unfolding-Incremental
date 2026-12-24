@@ -101,6 +101,22 @@ html:has(section.cd:not([hidden])) { background: #0a0807; }
 .cd .upgrade.owned { border-color: var(--accent); background: radial-gradient(circle, var(--deep) 0%, #0d0907 85%); }
 .cd .upgrade.owned .name { color: #fff; }
 
+/* Cinder's lock: a picked card burns, one that is off goes out, and a card the
+   lock makes stronger has a white edge and a star, like a charged one in Eclipse. */
+.cd-picks { text-align: center; margin-top: 18px; }
+.cd .upgrade.pick { cursor: pointer; }
+.cd .upgrade.pick:hover { border-color: #fff3dc; }
+.cd .upgrade.off { background: #0d0907; }
+.cd .upgrade.off, .cd .upgrade.off.strong { border-color: #8a7766; }
+.cd .upgrade.off .name, .cd .upgrade.off .cost { color: #c9b8a4; }
+.cd .upgrade.burning { background: radial-gradient(circle, #c24a10 0%, #0d0907 90%); }
+.cd .upgrade.burning .cost { color: #fff; }
+.cd .upgrade.strong { border-color: #fff3dc; }
+.cd .upgrade.strong .mult { color: #fff3dc; text-shadow: none; }
+.cd .upgrade.strong.burning .mult { color: #fff; text-shadow: 0 0 8px #ffcf8a; }
+.cd .upgrade.strong .name::before { content: '\2726\00a0'; color: #fff3dc; }
+.cd .upgrade.strong.burning { box-shadow: 0 0 18px rgba(255, 207, 138, 0.45), inset 0 0 0 1px rgba(255, 243, 220, 0.35); }
+
 /* --- The forge ----------------------------------------------------------------- */
 .cd-scene, .cd .band { --f1: #e8501a; --f2: #ff9a2e; --f3: #ffe08a; --f4: #fff6dc; --mouth: #3a1408; }
 .cd-scene .r { font: 400 13px 'Josefin', sans-serif; letter-spacing: 0.08em; fill: #8a7766; }

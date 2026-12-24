@@ -398,3 +398,8 @@ section.sf .modal { --m: var(--bolt); }
 .glyph .la { stroke: var(--ga); } .glyph .lb { stroke: var(--gb); } .glyph .lc { stroke: var(--gc); }
 .can > .glyph { --ga: color-mix(in srgb, var(--t) 68%, #0b0b0d); --gb: color-mix(in srgb, var(--t) 72%, #fff); }
 .owned > .glyph, .lit > .glyph, .placed > .glyph { --ga: var(--t); --gb: color-mix(in srgb, var(--t) 38%, #fff); --gc: #0a0808; }
+
+/* The line a world shows while its lock on the Nova tree is being tried. */
+.trial { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; padding: 6px 0 2px; }
+section .trial p.desc { margin: 0; max-width: 760px; }
+.trial .act.small { padding: 3px 10px; font-size: 12px; }

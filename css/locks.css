@@ -1,0 +1,59 @@
+/* The boards of the locks on Nova's tree, one more tab on a world's page.
+   Colours come from the page they are on: --acc is the world's own, --k what
+   counts or is done. */
+
+.lk { --a: var(--acc, var(--bolt)); --k: var(--acc2, var(--gold)); --edge: var(--btn-line, #3d5a8a); --mult: var(--k); max-width: 1180px; margin: 0 auto; }
+.lk h3 { font-size: 18px; margin-top: 6px; }
+section .lk p.lk-goal { color: var(--ink); font-size: 14px; }
+section .lk p.lk-status { margin-bottom: 14px; }
+.lk .lk-end { margin: 6px auto 14px; font-size: 15px; color: #e8a08a; }
+.lk .lk-end.won { color: var(--k); }
+.lk .lk-foot { margin: 26px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.lk-pic svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* A bar toward the goal. */
+.lk-way { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px auto; max-width: 720px; font-size: 13px; color: var(--dim); }
+.lk-way > span { width: 80px; text-align: right; }
+.lk-way b { width: 130px; text-align: left; font-size: 18px; font-weight: 400; color: var(--ink); }
+.lk-way.met b { color: var(--k); }
+.lk-meter { flex: 1; height: 8px; border: 1px solid var(--edge); }
+.lk-meter i { display: block; height: 100%; width: 0; background: var(--a); transition: width 0.25s; }
+.lk-way.met .lk-meter i { background: var(--k); }
+
+/* --- Tidewater: the shortest of the three sets the tide --- */
+.lk-way.least .lk-meter i { background: var(--k); }
+.lk-way.least b, .lk-way.least > span { color: var(--k); }
+
+/* --- Grove: a tree for every power of ten --- */
+.lk-wood { display: flex; justify-content: center; align-items: flex-end; height: 74px; margin: 4px auto 10px; border-bottom: 2px solid var(--btn-line); max-width: 1000px; }
+.lk-wood .lk-pic svg { width: 44px; margin-left: calc(50% - 22px); }
+.lk-wood .lk-pic { flex: 0 1 42px; min-width: 4px; height: 66px; animation: lk-grow 0.35s ease-out both; transform-origin: 50% 100%; }
+@keyframes lk-grow { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* --- Clockwork --- */
+.lk-train { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin: 18px auto 6px; max-width: 1080px; }
+.lk-socket { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 2px; border: 1px solid var(--tile-line, var(--edge)); background: var(--tile, var(--btn)); color: var(--ink); font: inherit; cursor: pointer; min-height: 138px; }
+.lk-socket.empty { border-style: dashed; border-color: var(--line); color: var(--dim); }
+.lk-socket.sel { outline: 2px solid var(--copper, var(--a)); outline-offset: 2px; }
+.lk-socket b { font-size: 12px; font-weight: 400; }
+.lk-socket .there, .lk-socket .back { font-size: 12px; color: var(--a); white-space: nowrap; }
+.lk-socket .back { color: var(--copper, var(--dim)); }
+.lk-gear { display: block; width: 52px; height: 52px; --m: #d9b45a; }
+.lk-gear svg { width: 100%; height: 100%; }
+.lk-socket.empty .lk-gear { opacity: 0.4; }
+.lk .lk-part .cost { color: var(--copper, var(--k)); }
+
+/* --- Hollow --- */
+.lk-hollow .lattice-row:first-of-type { margin-top: 22px; }
+
+/* --- Moves made so far --- */
+.lk-strikes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px auto 0; min-height: 58px; }
+.lk-strikes div { display: flex; flex-direction: column; align-items: center; min-width: 74px; padding: 5px 6px; border: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+.lk-strikes b { font-weight: 400; color: var(--ink); }
+.lk-stormfront .upgrade .need { min-height: 1.3em; }
+
+@media (max-width: 700px) {
+  .lk-train { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lk-way b { width: 96px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .lk-wood .lk-pic { animation: none; } }

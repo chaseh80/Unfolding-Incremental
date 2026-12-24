@@ -13,7 +13,7 @@ import { Decimal, D } from '../core/num.js';
 import { costAt, affordableLevel } from '../core/scaling.js';
 import { emit } from '../core/events.js';
 import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
-import { outsideMult, lightMult, passiveBoost } from './links.js';
+import { outsideMult, lightMult, passiveBoost, starsFor } from './links.js';
 
 // ---------------------------------------------------------------------------
 // Balance
@@ -191,7 +191,7 @@ export function nodeCost(h, id) {
 export function totalFacets(h, state = null) {
   return h.facets + (h.geodeUp.spare ? BAL.spareFacets : 0)
     + (h.bestChambers > CHAMBER_INDEX.cathedral ? 6 : 0)
-    + (state && state.eclipse.up.h_facets ? 5 : 0);
+    + (state && state.eclipse.up.h_facets ? 5 : 0) + ((state && starsFor(state, 'hollow').facets) || 0);
 }
 
 export function spentFacets(h, nodes = h.nodes) {
@@ -203,7 +203,7 @@ export function spentFacets(h, nodes = h.nodes) {
 /** `state` is only needed for the Eclipse upgrade that adds a pick. */
 export function firstRowPicks(h, state = null) {
   const base = h.geodeUp.third ? 3 : h.geodeUp.second ? 2 : 1;
-  const more = (h.bestChambers > CHAMBER_INDEX.narrows ? 1 : 0) + (state && state.eclipse.up.h_pick ? 1 : 0);
+  const more = (h.bestChambers > CHAMBER_INDEX.narrows ? 1 : 0) + (state && state.eclipse.up.h_pick ? 1 : 0) + (state && state.nova && state.nova.flags.morePick ? 1 : 0);
   return Math.min(3, base + more);
 }
 
@@ -312,17 +312,18 @@ export function calc(state, nodes = state.hollow.nodes) {
   for (const id of Object.keys(light)) abyssLight *= light[id];
   abyssLight = Math.min(1e150, abyssLight);
 
-  const geodeBed = h.totalGeodes.add(1).pow(U.rich ? BAL.geodeBedPowerRich : BAL.geodeBedPower);
+  const stars = starsFor(state, 'hollow');
+  const geodeBed = h.totalGeodes.add(1).pow((U.rich ? BAL.geodeBedPowerRich : BAL.geodeBedPower) + (stars.bed || 0));
   const chamberMult = passed('blue') ? Math.pow(passed('sump') ? 3 : BAL.chamberMult, chambers) : 1;
-  let other = D(1);
+  let other = D(stars.crystal || 1);
   if (U.polish) other = other.mul(3);
   if (N.h_star) other = other.mul(nodeWorth(state, 'h_star'));
   other = other.mul(outsideMult(state, 'hollow'));
   const facetMult = Decimal.pow(BAL.facetMult, facets);
   const rate = h.open ? lattice.mul(facetMult).mul(geodeBed).mul(chamberMult).mul(other) : D(0);
 
-  const pressure = 1 + h.collapseTime / (BAL.pressureSeconds / (U.press ? 2 : 1));
-  let geodeMult = D(pressure);
+  const pressure = 1 + h.collapseTime / (BAL.pressureSeconds / (U.press ? 2 : 1) / (stars.pressure || 1));
+  let geodeMult = D(pressure).mul(stars.geode || 1);
   if (passed('vault')) geodeMult = geodeMult.mul(3);
   const canCollapse = passed('hall') && h.grown.gte(BAL.geodeNeedsCrystal);
   const geodeGain = canCollapse ? h.grown.div(BAL.geodeNeedsCrystal).pow(BAL.geodeRoot).mul(geodeMult).floor() : D(0);

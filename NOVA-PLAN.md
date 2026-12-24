@@ -181,3 +181,129 @@ What it says about the layer:
 - **Loom**. Threads from the older worlds, woven a row at a time into cloth. Which thread goes next to which decides what the cloth is worth. Cutting the cloth is the reset. It leans on older worlds more, but choosing neighbours is already what Clockwork's train and Hollow's lattice are about.
 
 **3. More of the tree around it**, with a second keystone. Test with new builds in `sim/nova.js`.
+
+## The big tree (agreed 2026-12-21; every world's part built in v0.26)
+
+**As built (v0.26)**: 125 stars, 161 stardust for all of it, in `src/sky.js`. Trunk 3; middle path up past two pairs of general wheels (Atlas prices and telescopes, then starlight and telescopes) with First light (every world 1.15x), Second light (+1 charge) and Fixed stars at the top; two arms of 4 with Dawn side and Dusk side at their forks; and for each world one or two small stars on the way in, its lock, and a wheel of nine small stars round a big one. Cinder's and Stormfront's locks are exactly 10 stardust away, what a first Nova at thirty stars pays; the others 11. The six locks are in `LOCKS.md`. Everything below is how it got there.
+
+**Measured (v0.26)**, the second run against the first (attentive 2d 18h, AFK 9d 9h). Each build spends one Nova's stardust, 14 and 10.
+
+| Second run | Attentive | AFK |
+|---|---|---|
+| Nothing (v0.17) | 2.24x | 1.26x |
+| Left arm, Dawn side, start of the middle | 3.94x | 1.66x |
+| Right arm, Dusk side, start of the middle | 4.00x | not run |
+| Middle, then the Atlas wheel | 3.47x | not run |
+| Middle, then telescopes | 3.18x | not run |
+| Cinder's lock first | 3.14x | 1.07x |
+| **Stormfront's lock first** | 4.26x | **2.48x** |
+| Stardust upgrades only | 3.30x | not run |
+
+Going for every lock, run by run: attentive 16h, 14h 30m, 15h 45m, 9h, 9h; AFK 3d 19h, 2d 20h, 2d 13h, 1d 16h. The attentive player gains about a sixth from all six worlds playing themselves (13h 32m against 16h 15m in a like-for-like run), nearly all of it Stormfront.
+
+The AFK 1.07x for Cinder is the stand-in's doing, not the lock's: with the left arm it eclipses 61 to 65 times instead of 36 and sits between 16 and 20 stars for nearly three days, with or without the lock. Like for like, Cinder playing itself is worth 8 to 10 hours of that run, and over a day if its lock is already beaten when the run starts.
+
+Stormfront is the lock to do first by a long way. That is because the AFK player's aimed strikes hold the cloud up until they look again.
+
+Decided without Chase, since he asked for all of it at once: Dawn side moved from the middle to the left arm, with Dusk side opposite (he had been asked twice and not answered; measured below it evens the builds out). Worlds beaten play themselves completely.
+
+Replaces points 1 and 3 of "Next". Chase drew it: one Start at the bottom, a trunk to a hub, two small general wheels up the middle, an arm each side. Each arm sends two paths down and one up to a large wheel per world (Cinder and Tidewater low left, Hollow and Stormfront low right, Grove up left, Clockwork up right). More general wheels above those, new worlds at the top. About 110 stars. The last star of a wheel is a big one, as in Path of Exile.
+
+- **Prices** are flat: 1 for a small star, 3 for a big one, 2 for a lock. (Rising prices would make 110 stars cost over 3,000; a Nova pays 10 to 17 at 30 to 33 stars.)
+- **Refund** stays free at each Nova.
+- **Locks** (Chase's idea; an exception he made himself to "no challenge runs"). One per world, on a travel star beside its wheel, never on a main arm and not blocking the wheel. Buying it lets you start its challenge. A challenge covers one world until that world folds, can be given up and retried, and needs no quick reactions. Beaten once, it stays beaten through refunds, and gives that world's automation for good.
+- **Automation**: the world does its own resets once the gain is a multiple the player sets. It may take over the world's hand control as well: by Nova the worlds are past content, and only the current layer has to stay manual (Chase, 2026-12-22). The Nova page lists all six, greyed out until their lock is beaten.
+- **A lock must not lean on outside help**, or it is trivial late in a run and impossible early. During one, nothing from the Atlas, Eclipse or other worlds multiplies that world; game speed and its automation upgrades still work. So a build for that world makes it easier, and a run that has gone deep makes it faster: two ways to beat each.
+
+### First slice (36 stars, 45 stardust)
+
+| Part | Stars | What they do |
+|---|---|---|
+| Trunk | 3 small | Every world runs 1.03x faster |
+| Middle path | 3 small, 1 big | Every world runs 1.03x faster; big: First light |
+| Atlas wheel | 5 small, 1 big | Atlas upgrades cost 1.5x less; big: Old maps |
+| Telescope wheel | 5 small, 1 big | Telescopes are 1.1x faster; big: Star memory |
+| Left arm | 6 small | Cinder, Tidewater and Grove run 1.05x faster |
+| Cinder wheel | 9 small, 1 big | 2x kindling heat x1.25, 2x ash gain x1.5, 2x embers 1.25x faster, ash bed power +0.01, flues +0.3% bellows strength, glass gain x1.5; big: Banked fire |
+| Cinder's lock | 1 | Reach 4,900 degrees with 3 Ash upgrades at a time, no smelting (v0.25; see below) |
+
+Further out, Wide field, Fixed stars and Lightning rod wait for the parts of the tree they belong to.
+
+### What makes a lock good (agreed 2026-12-21, v0.25)
+
+Chase: a constraint alone is lame, and a lock that anyone beats by buying what lights up is an event, not a challenge. But needing the right tree stars and the right choices inside is too much at once. So:
+
+- **The answer is always inside the lock.** The tree makes it faster, never possible.
+- **Waiting must not beat it.** A bad set-up stalls, a good one goes through, and trying again is cheap.
+- **Limited places, a few upgrades made far stronger, and a trick to find.** The buffs are Chase's idea. They only exist inside the lock, so nothing else needs rebalancing, and they mark where to look. The world starts over when the lock ends.
+- Each world's lock asks its own question, from a choice that world already has. Not "pick 3" six times.
+
+**Cinder's**: 3 of 8 Ash upgrades at a time, 4,900 degrees. Without the buffs one set (Deep ash bed, Double bellows, Firebrick lining) was 2.5 times better than any other and swapping gained nothing, because a hotter fire also makes more ash. With Hot ashes at x5 a point it pays to gather ash with it and swap it out for the hot burn. Of 3,080 swaps, 41 come within twice the best time; all of them use Deep ash bed and Hot ashes. A warm hearth and Clinker are nearly useless, left as wrong answers.
+
+In the built game, with 3 Cinder stars (damper never touched; using it well about halves the swap time in the fast copy):
+
+| How it is played | Attentive 23x | Attentive 70x | AFK 23x | AFK 70x |
+|---|---|---|---|---|
+| First three on the page | 2d 3h | 17h | 2d 3h | 17h |
+| Best single set | 10h 18m | 3h 23m | 10h 48m | 3h 53m |
+| Swap once | 3h 8m | 1h 2m | 3h 37m | 1h 32m |
+| Swap once, no Cinder stars | 4h 2m | 1h 19m | 4h 32m | 1h 49m |
+| Swap once, all nine small stars | 1h 19m | 26m | 1h 49m | 1h 9m |
+
+When to swap is forgiving: anywhere from 2e27 to 1e29 ash costs at most a quarter more time. `LOCK_PLAY=swap|stay|first` picks how the stand-in plays it.
+
+### Measured before building
+
+What one star is worth, Cinder on its own, attentive, 1x speed, time to shine: 2.17h with none, 1.82h to 2.04h with any one small star, 0.82h with the whole wheel.
+
+Bans that do not work as a lock: bellows or kindling (Cinder never gets going), ash upgrades (stuck near 1,000 degrees), the damper (costs only 60 degrees).
+
+The first lock numbers (3,422 degrees) were wrong: the test never unlocked embers. World-hours to reach a temperature with no smelting, in the built game with Falling ash:
+
+| Cinder stars | 3,422 | 4,000 | 4,400 | **4,500** |
+|---|---|---|---|---|
+| 0 | 1.0 | 8.1 | 30.5 | **62.3** |
+| 3 | 0.8 | 5.7 | 21.9 | **44.3** |
+| 6 | 0.6 | 3.6 | 12.9 | **25.4** |
+| Whole wheel | 0.4 | 2.5 | 9.8 | **18.1** |
+
+What automation could be worth to the AFK player, second run, from a stand-in tending one world every few seconds. An upper limit: it also folds, buys and aims. Time to the Star forge:
+
+| Tended | Star forge |
+|---|---|
+| Nothing | 4d 12h |
+| Tidewater or Grove | 4d 12h to 4d 15h |
+| Cinder, Clockwork or Hollow | 3d 22h to 3d 23h |
+| **Stormfront** | **2d 5h** |
+| All six | 1d 6h |
+
+So Stormfront is the world to do second.
+
+### Measured after building (v0.23)
+
+The first version of the lock (4,500 degrees, no smelting, nothing to pick) inside a real run: attentive with 3 Cinder stars, 1h 55m begun after the first Eclipse (23x speed), 38m begun after the fifth (70x). Looking in every half hour with the whole wheel's small stars, 46m at 23x. That player's first Nova pays 10 and the lock is 11 away, so it is a second Nova goal for them.
+
+The second run, against the first (attentive 2d 18h, AFK 9d 10h):
+
+| Build | Attentive | AFK |
+|---|---|---|
+| Nothing | 2.24x | 1.26x |
+| Middle, then left arm | 3.88x | 1.79x |
+| Middle, then Atlas wheel | 4.33x | 1.79x |
+| Middle, then telescopes | 4.00x | 1.71x |
+| Cinder's lock and wheel | 2.8x | 1.31x |
+| Stardust upgrades only | 3.30x | 1.06x |
+| First charge | 2.61x | 1.33x |
+
+**First light is too good**: everything with it is near 4x, everything without it is behind. Tried in a scratch copy: Dawn side as a big star where the left arm forks, and a plain 1.15x speed as the middle's big star.
+
+| Build | Attentive | AFK |
+|---|---|---|
+| Middle, then left arm | 3.18x | 1.43x |
+| Middle, then Atlas wheel | 3.47x | 1.13x |
+| Middle, then telescopes | 3.18x | not run |
+| Cinder's lock and wheel | 3.38x | 1.66x |
+| Left arm and Cinder's wheel, no lock | 3.38x | not run |
+| Stardust upgrades only | 3.30x | 1.06x |
+
+Attentive builds then sit within a tenth of each other. For the AFK player Dawn side is still the thing to have, wherever it is; Dusk side on the right arm would give that side the same pull. Waiting for Chase.

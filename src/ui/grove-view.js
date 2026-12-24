@@ -9,6 +9,7 @@ import { forest } from './art/grove.js';
 import { treeRings } from './pictures.js';
 import * as grove from '../worlds/grove.js';
 import { paceMult } from '../worlds/links.js';
+import { lockTab } from './lock-boards.js';
 
 const amount = (x) => format(x, 1);
 const whole = (x) => formatInt(x);
@@ -206,7 +207,7 @@ export function buildGrove(game) {
     }
     setShown(ageBox, g.planted && !!g.seen.age);
     if (g.seen.age) trunk.set(Math.log10(g.age + 1) / 6);
-    if (g.seen.age) setGlow(ageText, `Aged ${formatTime(g.age)}. [Multiplies sap by ${format(d.old, 2)}.] Ages while at least ${S().eclipse.up.g_full ? 50 : 90}% full.`);
+    if (g.seen.age) setGlow(ageText, `Aged ${formatTime(g.age)}. [Multiplies sap by ${format(d.old, 2)}.] Ages while at least ${Math.round(grove.ageAt(S()) * 100)}% full.`);
 
     const known = new Decimal(d.old).mul(d.seedBed).mul(d.loamBed).mul(d.standMult);
     const other = d.richness.div(known);
@@ -305,11 +306,13 @@ export function buildGrove(game) {
 
   // --- Sub-tabs ----------------------------------------------------------
 
+  const lock = lockTab(game, 'grove');
   const tabs = subTabs([
     { id: 'wood', label: 'Wood', panel: woodPanel, update: updateWood, open: () => true },
     { id: 'stands', label: 'Stands', panel: standsPanel, update: (g, d) => { row.set(d.stands); stands.update(g.bestStands, d.stands, grove.standCap(S())); }, open: (g) => g.bestStands >= 1 },
     { id: 'seeds', label: 'Seeds', panel: seedPanel, update: updateSeeds, open: (g) => !!g.seen.seed },
     { id: 'loam', label: 'Loam', panel: loamPanel, update: updateLoam, open: (g) => !!g.seen.fire },
+    lock,
   ], {
     current: () => S().ui.groveTab,
     choose: (id) => { S().ui.groveTab = id; },

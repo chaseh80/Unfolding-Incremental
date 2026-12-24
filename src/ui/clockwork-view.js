@@ -15,6 +15,7 @@ import { mainBar } from './scene.js';
 import { movement } from './art/clockwork.js';
 import * as cw from '../worlds/clockwork.js';
 import { paceMult } from '../worlds/links.js';
+import { lockTab } from './lock-boards.js';
 
 const amount = (x) => format(x, 1);
 const whole = (x) => formatInt(x);
@@ -64,7 +65,7 @@ function ratchetPath(teeth, outer, inner) {
   }
   return `M${pts.join('L')}Z`;
 }
-function partIcon(id) {
+export function partIcon(id) {
   const el = svgEl('svg', { viewBox: '-52 -52 104 104', class: 'cw-icon', 'aria-hidden': 'true' });
   const metal = (tag, attrs) => el.append(svgEl(tag, { class: 'metal', ...attrs }));
   const dark = (tag, attrs) => el.append(svgEl(tag, { class: 'dark', ...attrs }));
@@ -347,11 +348,13 @@ export function buildClockwork(game) {
 
   // --- Sub-tabs --------------------------------------------------------------------
 
+  const lock = lockTab(game, 'clockwork');
   const tabs = subTabs([
     { id: 'train', label: 'Movement', panel: movementPanel, open: () => true },
     { id: 'parts', label: 'Complications', panel: partsPanel, open: () => cw.complicationSlots(S()) > 0 },
     { id: 'chimes', label: 'Chimes', panel: chimesPanel, open: (k) => k.bestChimes >= 1 },
     { id: 'springs', label: 'Springs', panel: springPanel, open: (k) => !!k.seen.rewind },
+    lock,
   ], {
     current: () => S().ui.clockworkTab,
     choose: (id) => { S().ui.clockworkTab = id; },
@@ -374,6 +377,7 @@ export function buildClockwork(game) {
 
     shine.set(d.shine, k.pending, p);
     const active = tabs.update((tab) => tab.open(k));
+    if (active === lock) lock.update();
     if (active.id === 'train') {
       updateScene(k, d);
       updateMain(k, d);

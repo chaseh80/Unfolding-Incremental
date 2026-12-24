@@ -149,3 +149,11 @@ html:has(section.nv:not([hidden])) { background: #05030a; }
 /* --- The white-out at a Nova (added to the page for a few seconds) ------------- */
 .nova-flash { position: fixed; inset: 0; z-index: 50; background: #fff; pointer-events: none; animation: nova-flash 3.2s ease-out forwards; }
 @keyframes nova-flash { 0% { opacity: 0; } 8% { opacity: 1; } 35% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Worlds that play themselves */
+.nv .nv-lock { cursor: default; width: 240px; }
+.nv .nv-lock .act { margin-top: auto; }
+.nv .nv-auto { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+.nv .nv-auto .check { justify-content: center; gap: 6px; font-size: 12px; margin: 0; }
+.nv .nv-auto select { padding: 2px 4px; font-size: 12px; }
+.nv .nv-auto input { accent-color: var(--accent); }

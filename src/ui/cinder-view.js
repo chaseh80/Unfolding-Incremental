@@ -2,6 +2,8 @@
 import { h, setText, setGlow, setShown, setClass, setDisabled, confirmBox } from './dom.js';
 import { ignitionBand, ashBand, glassBand, pieces } from './art/bands.js';
 import { glyph } from './art/glyphs.js';
+import { trialBar } from './lock.js';
+import { onTrial } from '../worlds/links.js';
 import { Decimal, format, formatInt, formatMult, formatTemp, formatTime } from '../core/num.js';
 import { upgradeGrid, feedRow, subTabs, pointList, resetBox, breakdown, shineStat, dial, real, speedLabel } from './parts.js';
 import { emberPile } from './pictures.js';
@@ -170,7 +172,7 @@ export function buildCinder(game) {
     const text = {
       kindling: `+${format(d.kindlingPower, d.kindlingPower < 10 && d.kindlingPower % 1 ? 1 : 0)} heat per second each.`,
       bellows: `×${format(Math.pow(d.bellowsBase, d.bellowsBoost), 2)} heat each.`,
-      flue: `+${Math.round(d.flueStrength * 100)}% bellows strength each.`,
+      flue: `+${+(d.flueStrength * 100).toFixed(1)}% bellows strength each.`,
     };
     let anyManual = false;
     for (const id of Object.keys(feeds)) {
@@ -233,10 +235,30 @@ export function buildCinder(game) {
   const ashAmount = h('span');
   const ashText = h('p', { class: 'desc' });
   const shedText = h('p', { class: 'desc' });
+  // During Cinder's lock a bought card is picked or taken out by clicking it.
+  // A burning one is on now; its last line says what the next burn down changes.
+  const picksText = h('p', { class: 'desc cd-picks' });
+  function markPick(k, has) {
+    const c = C();
+    const on = onTrial(S(), 'cinder');
+    const id = k.u.id;
+    const free = cinder.LOCK_FREE.includes(id);
+    const works = on && has && !!c.ashUp[id];
+    const picked = on && c.picks.includes(id);
+    const can = on && has && !free && (picked || c.picks.length < cinder.BAL.lock.slots);
+    setGlow(k.text, on && k.u.lock ? k.u.lock : k.u.text);
+    setClass(k.el, 'pick', can);
+    setClass(k.el, 'burning', works && !free);
+    setClass(k.el, 'off', on && has && !works);
+    setClass(k.el, 'strong', on && !!k.u.lock);
+    if (!on || !has) return;
+    setText(k.cost, free ? 'Always on' : works ? (picked ? 'On' : 'Off after you burn down') : picked ? 'On after you burn down' : 'Off');
+  }
   const ashGrid = upgradeGrid(cinder.ASH_UPGRADES, {
-    owned: (id) => !!C().ashUp[id],
+    owned: (id) => cinder.ownsAsh(S(), id),
     have: () => C().ash,
-    buy: (id) => cinder.buyAshUpgrade(S(), id),
+    buy: (id) => { if (!cinder.buyAshUpgrade(S(), id)) cinder.pickAsh(S(), id); },
+    mark: markPick,
     unit: 'ash',
     seen: () => C().seen,
     shownKey: 'ashCards',
@@ -244,7 +266,7 @@ export function buildCinder(game) {
   });
   const ashPanel = h('div', { class: 'panel ash-accent' }, ashes.el,
     h('div', { class: 'figure' }, ashAmount, h('small', {}, 'ash')),
-    ashText, shedText, ashBurn.el, ashGrid.el);
+    ashText, shedText, ashBurn.el, picksText, ashGrid.el);
 
   function updateAsh(c, d) {
     ashes.set(Math.min(1, dec(c.ash) / 12));
@@ -255,6 +277,9 @@ export function buildCinder(game) {
     setShown(shedText, shedding);
     if (shedding) setText(shedText, `Gaining ${format(d.ashGain.mul(cinder.BAL.passiveAshPerSecond * pace()), 1)} ash per second.`);
     updateBurn(ashBurn, c, d);
+    const lock = onTrial(S(), 'cinder');
+    setShown(picksText, lock);
+    if (lock) setGlow(picksText, `Upgrades picked: [${c.picks.length} of ${cinder.BAL.lock.slots}]. Click a bought one to pick it or take it out.`);
     ashGrid.update();
   }
 
@@ -296,7 +321,8 @@ export function buildCinder(game) {
 
     const need = cinder.BAL.glassNeedsAsh;
     let missing = '';
-    if (d.points <= indexOf('sand')) missing = `Reach ${formatTemp(tempOf('sand'))} this burn.`;
+    if (onTrial(S(), 'cinder')) missing = "No smelting during Cinder's lock.";
+    else if (d.points <= indexOf('sand')) missing = `Reach ${formatTemp(tempOf('sand'))} this burn.`;
     else if (c.totalAsh.lt(need)) missing = `Need ${whole(need)} ash raked since last smelt. You have ${whole(c.totalAsh)}.`;
     const ready = d.canSmelt && d.glassGain.gte(1);
     smeltBox.set({
@@ -320,12 +346,14 @@ export function buildCinder(game) {
     choose: (id) => { S().ui.cinderTab = id; },
     visited: () => C().seen,
   });
-  const el = h('section', { class: 'cd', 'data-world': 'cinder' }, strip, tabs.nav, tabs.panels);
+  const trial = trialBar(game);
+  const el = h('section', { class: 'cd', 'data-world': 'cinder' }, strip, trial.el, tabs.nav, tabs.panels);
 
   function update() {
     const c = C();
     const d = cinder.calc(S());
     updateStrip(c, d);
+    trial.update();
     shine.set(d.shine, c.pending, pace());
     tabs.update((tab) => tab.open(c)).update(c, d);
   }

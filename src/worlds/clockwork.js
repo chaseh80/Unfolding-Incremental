@@ -11,7 +11,7 @@ import { Decimal, D } from '../core/num.js';
 import { costAt, affordableLevel } from '../core/scaling.js';
 import { emit } from '../core/events.js';
 import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
-import { outsideMult, lightMult, passiveBoost } from './links.js';
+import { outsideMult, lightMult, passiveBoost, starsFor } from './links.js';
 
 // ---------------------------------------------------------------------------
 // Balance
@@ -306,9 +306,9 @@ export function needMet(state, up) {
   return NEED_KINDS[up.need.world].have(state).gte(up.need.value);
 }
 
-function strengths(k) {
+function strengths(k, stars = {}) {
   const s = {};
-  for (const id of LEVELLED) s[id] = BAL.gears[id].strength * Math.pow(BAL.gears[id].step, k.levels[id]);
+  for (const id of LEVELLED) s[id] = BAL.gears[id].strength * Math.pow(BAL.gears[id].step + (stars.step || 0), k.levels[id]);
   return s;
 }
 
@@ -329,18 +329,19 @@ export function calc(state, trainOverride = null) {
   if (E.k_chime) chimes = Math.max(chimes, chimesFrom(k.foldBestRate, chimeCap(state)));
   const passed = (id) => chimes > CHIME_INDEX[id];
 
-  const strength = strengths(k);
-  const idlerBoost = (U.jewels ? BAL.idlerBoostJewels : BAL.idlerBoost) + (E.k_idler ? 0.1 : 0);
+  const stars = starsFor(state, 'clockwork');
+  const strength = strengths(k, stars);
+  const idlerBoost = (U.jewels ? BAL.idlerBoostJewels : BAL.idlerBoost) + (E.k_idler ? 0.1 : 0) + (stars.idler || 0);
   const sockets = socketCount(k);
   const train = liveTrain(k, trainOverride || k.train);
   const run = evaluate(train, strength, idlerBoost);
 
   const wearPower = U.runin ? BAL.wearPowerRunin : BAL.wearPower;
-  const wear = k.seen.rewind ? Math.pow(1 + k.windTime / (BAL.wearSeconds / (passed('seven') ? 2 : 1)), wearPower) : 1;
+  const wear = k.seen.rewind ? Math.pow(1 + k.windTime / (BAL.wearSeconds / (passed('seven') ? 2 : 1) / (stars.wear || 1)), wearPower) : 1;
   const springBed = k.totalSprings.add(1).pow(BAL.springBedPower);
   const chimeMult = passed('six') ? Math.pow(passed('half') ? 2 : BAL.chimeMult, chimes) : 1;
   const tourbillon = complicationWorth(state, 'tourbillon');
-  let other = D(1);
+  let other = D(stars.ticks || 1);
   if (U.oil) other = other.mul(3);
   if (N.k_star) other = other.mul(nodeWorth(state, 'k_star'));
   if (N.r_parts) other = other.mul(nodeWorth(state, 'r_parts'));
@@ -348,7 +349,7 @@ export function calc(state, trainOverride = null) {
   other = other.mul(outsideMult(state, 'clockwork')).mul(tourbillon);
   const rate = k.wound ? run.product.mul(wear).mul(springBed).mul(chimeMult).mul(other) : D(0);
 
-  let springMult = D(1);
+  let springMult = D(stars.spring || 1);
   if (passed('eight')) springMult = springMult.mul(2);
   springMult = springMult.mul(complicationWorth(state, 'chrono'));
   const canRewind = passed('four') && k.windTicks.gte(BAL.springNeedsTicks);
@@ -430,11 +431,11 @@ export function levelAll(state) {
   return bought;
 }
 
-function resetWinding(k, keepLevels = false, keepWear = false) {
+function resetWinding(k, keepLevels = false, keepWear = false, halveWear = false) {
   k.ticks = D(0);
   k.windTicks = D(0);
   if (!keepLevels) k.levels = { brass: 0, fly: 0, gov: 0, ratchet: 0, esc: 0, worm: 0 };
-  if (!keepWear) k.windTime = 0;
+  if (!keepWear) k.windTime = halveWear ? k.windTime / 2 : 0;
   k.bestRate = D(0);
 }
 
@@ -446,7 +447,7 @@ export function rewind(state) {
   k.totalSprings = k.totalSprings.add(d.springGain);
   k.rewinds += 1;
   emit('rewind', { gain: d.springGain, time: k.windTime });
-  resetWinding(k, !!state.eclipse.up.k_levels, !!state.eclipse.up.k_wear);
+  resetWinding(k, !!state.eclipse.up.k_levels, !!state.eclipse.up.k_wear, !!(state.nova && state.nova.flags.wellWorn));
   return true;
 }
 

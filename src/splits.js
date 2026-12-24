@@ -53,6 +53,9 @@ function build() {
     list.push({ id: 'stars_' + n, group: 'Observatory', label: n === 1 ? 'First star' : `${n} stars`, test: (s) => totalStars(s) >= n });
   }
   list.push({ id: 'nova', group: 'Nova', label: 'First Nova', test: (s) => s.nova.count > 0, once: true });
+  for (const w of ['cinder', 'tidewater', 'grove', 'clockwork', 'hollow', 'stormfront']) {
+    list.push({ id: 'lock_' + w, group: 'Nova', label: `${w[0].toUpperCase()}${w.slice(1)}'s lock beaten`, test: (s) => !!s.nova.beaten[w], once: true });
+  }
   return list;
 }
 

@@ -9,12 +9,12 @@
 // but each remembers the biggest strike that ever hit it and gives a bonus
 // for it, and a strike aimed at one of them overcharges: tension keeps
 // building past the breaking point for as long as you hold. Aiming, and
-// letting an aimed strike go, are never done for you.
+// letting an aimed strike go, are done by hand.
 import { Decimal, D } from '../core/num.js';
 import { costAt, affordableLevel } from '../core/scaling.js';
 import { emit } from '../core/events.js';
 import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
-import { outsideMult, lightMult, passiveBoost } from './links.js';
+import { outsideMult, lightMult, passiveBoost, starsFor } from './links.js';
 import * as cinder from './cinder.js';
 import * as tidewater from './tidewater.js';
 import * as grove from './grove.js';
@@ -254,9 +254,10 @@ export function calc(state) {
   if (state.eclipse.up.s_peal) peals = Math.max(peals, pealsFrom(s.foldBestStrike, pealCap(state)));
   const passed = (id) => peals > PEAL_INDEX[id];
 
-  const holdMax = (BAL.holdSeconds + BAL.anvilSeconds * s.feeds.anvil) * (U.tall ? 2 : 1);
-  const tensionSeconds = BAL.tensionSeconds / (U.surge ? 2 : 1);
-  const power = BAL.tensionPower + BAL.forkPower * s.feeds.fork + (passed('sprite') ? 0.5 : 0) + (U.keen ? 0.5 : 0) + (passed('elve') ? 1 : 0);
+  const stars = starsFor(state, 'stormfront');
+  const holdMax = (BAL.holdSeconds + (stars.hold || 0) + BAL.anvilSeconds * s.feeds.anvil) * (U.tall ? 2 : 1);
+  const tensionSeconds = BAL.tensionSeconds / (U.surge ? 2 : 1) / (stars.tension || 1);
+  const power = BAL.tensionPower + BAL.forkPower * s.feeds.fork + (passed('sprite') ? 0.5 : 0) + (U.keen ? 0.5 : 0) + (passed('elve') ? 1 : 0) + (stars.power || 0);
   // Only a strike aimed away from the ground builds tension past the breaking point.
   const aimed = s.aim !== 'ground' && targetOpen(state, s.aim);
   const overRate = (U.leader ? 2 : 1) * (state.eclipse.up.s_over ? 3 : 1);
@@ -272,7 +273,7 @@ export function calc(state) {
   const bed = s.totalFulgurite.add(1).pow(U.rich ? BAL.fulgBedPowerRich : BAL.fulgBedPower);
   const pealMult = passed('supercell') ? Math.pow(passed('jet') ? 3 : BAL.pealMult, peals) : 1;
   const shiningOthers = shiningWorlds(state);
-  let other = D(1);
+  let other = D(stars.charge || 1);
   if (U.static) other = other.mul(3);
   other = other.mul(outsideMult(state, 'stormfront'));
   if (N.s_star) other = other.mul(nodeWorth(state, 's_star'));
@@ -287,7 +288,7 @@ export function calc(state) {
   const fullStrike = sizeAfter(holdMax, false);
 
   const rain = 1 + s.frontTime / (BAL.rainSeconds / (U.rain ? 2 : 1));
-  let fulgMult = D(rain);
+  let fulgMult = D(rain).mul(stars.fulg || 1);
   if (passed('ball')) fulgMult = fulgMult.mul(3);
   const canPass = passed('sheet') && s.totalThunder.gte(BAL.fulgNeedsThunder);
   const fulgGain = canPass ? s.totalThunder.div(BAL.fulgNeedsThunder).pow(BAL.fulgRoot).mul(fulgMult).floor() : D(0);

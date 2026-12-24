@@ -8,7 +8,7 @@ import { Decimal, D } from '../core/num.js';
 import { costAt, affordableLevel } from '../core/scaling.js';
 import { emit } from '../core/events.js';
 import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
-import { outsideMult, lightMult, passiveBoost } from './links.js';
+import { outsideMult, lightMult, passiveBoost, onTrial, starsFor, selfPlay } from './links.js';
 
 // ---------------------------------------------------------------------------
 // Balance. Every tunable number for this world lives in this block.
@@ -64,6 +64,12 @@ export const BAL = {
   // Past endTemp the world shines. Starlight per minute doubles every shineStep degrees.
   shineStep: 500,
   passiveGlassPerSecond: 0.01,
+
+  // Cinder's lock: this hot without smelting, with only so many Ash upgrades
+  // on at once and three of them made far stronger (nova.js, LOCKS in sky.js).
+  lock: { temp: 4900, slots: 3, hotAshes: 5, emberPower: 1.75, dryStore: 1000 },
+  autoBurnSeconds: 30, // the shortest burn and smelt when Cinder plays itself
+  autoSmeltSeconds: 60,
 };
 
 export const FEED_NAMES = { kindling: 'Kindling', bellows: 'Bellows', flue: 'Flue' };
@@ -99,13 +105,13 @@ const IGN_INDEX = Object.fromEntries(IGNITIONS.map((p, i) => [p.id, i]));
 
 export const ASH_UPGRADES = [
   { id: 'banked', cost: 1, name: 'Banked coals', text: "Burns start lit. Heat ×3." },
-  { id: 'dry', cost: 1, name: 'Dry store', text: "Kindling gives 2× heat." },
+  { id: 'dry', cost: 1, name: 'Dry store', text: "Kindling gives 2× heat.", lock: 'Kindling gives [1,000×] heat.' },
   { id: 'tender', cost: 200, name: 'Fire-tender', text: "Buys kindling automatically, for free." },
   { id: 'hand', cost: 1000, name: 'Bellows-hand', text: "Buys bellows automatically, for free." },
   { id: 'deep', cost: 2000, name: 'Deep ash bed', text: "Ash bed power 0.4 → 0.55." },
-  { id: 'clamp', cost: 5000, name: 'Charcoal clamp', text: "Ember power 1 → 1.25." },
+  { id: 'clamp', cost: 5000, name: 'Charcoal clamp', text: "Ember power 1 → 1.25.", lock: 'Ember power 1 → [1.75].' },
   { id: 'sweep', cost: 15000, name: 'Flue-sweep', text: "Buys flues automatically, for free." },
-  { id: 'hot', cost: 20000, name: 'Hot ashes', text: "Ash gain +30% per ignition point passed this burn." },
+  { id: 'hot', cost: 20000, name: 'Hot ashes', text: "Ash gain +30% per ignition point passed this burn.", lock: 'Ash gain [×5] per ignition point passed this burn.' },
   { id: 'double', cost: 6e5, name: 'Double bellows', text: "Each bellows multiplies heat by 2.2 instead of 2." },
   { id: 'memory', cost: 2e7, name: 'A warm hearth', text: "Burns start with the first 6 ignition points passed." },
   { id: 'clinker', cost: 3e7, name: 'Clinker', text: "Each flue makes kindling 25% better." },
@@ -115,6 +121,8 @@ const ASH_BY_ID = Object.fromEntries(ASH_UPGRADES.map((u) => [u.id, u]));
 const MEMORY_POINTS = 6;
 const HOT_START_POINTS = 10; // the Eclipse upgrade Hot start
 const KEPT_BY_GLASS = ['banked', 'tender', 'hand', 'sweep'];
+/** Always on during Cinder's lock, and not part of the choice. */
+export const LOCK_FREE = KEPT_BY_GLASS;
 
 export const GLASS_UPGRADES = [
   { id: 'lens', cost: 50, name: 'Burning lens', text: "Multiplies heat by 10." },
@@ -152,6 +160,9 @@ export function defaults() {
     totalAsh: D(0), // earned since the last smelt
     burns: 0,
     ashUp: {},
+    // Only used during Cinder's lock. ashUp then holds what is on, not what is owned.
+    shelf: {}, // Ash upgrades bought during it
+    picks: [], // the ones chosen, all of them on from the next burn down
     glass: D(0),
     totalGlass: D(0),
     smelts: 0,
@@ -160,6 +171,7 @@ export function defaults() {
     damper: 0, // -1 is shut, 0 is half open, 1 is wide open
     seen: {}, // things that stay visible once you've found them
     done: false,
+    worked: false, // whether Cinder is setting its own damper
     pending: D(0), // starlight given off since the last fold
     given: D(0), // all the starlight this page has handed over this Eclipse
     foldBest: BAL.tempBase, // hottest this fold
@@ -195,7 +207,7 @@ export function milestoneReached(c, id) {
 
 /** Whether the fire is dropping ash on its own, without being burned down. */
 export function sheds(state) {
-  return milestoneReached(state.cinder, 'shed') || !!state.atlas.nodes.c_shed;
+  return milestoneReached(state.cinder, 'shed') || !!state.atlas.nodes.c_shed || onTrial(state, 'cinder');
 }
 
 export function feedCurve(c, id) {
@@ -232,22 +244,28 @@ export function calc(state) {
   const c = state.cinder;
   const A = c.ashUp;
   const G = c.glassUp;
-  const N = state.atlas.nodes;
+  // While Cinder's lock is being tried, the Atlas and Eclipse give it nothing.
+  const trial = onTrial(state, 'cinder');
+  const lock = BAL.lock;
+  const N = trial ? {} : state.atlas.nodes;
+  const up = trial ? {} : state.eclipse.up;
+  const stars = starsFor(state, 'cinder');
 
   let points = pointsFromTemp(c.peakTemp, pointCap(state));
   if (A.memory) points = Math.max(points, MEMORY_POINTS);
-  if (state.eclipse.up.c_hot) points = Math.max(points, HOT_START_POINTS);
+  if (up.c_hot) points = Math.max(points, HOT_START_POINTS);
   const passed = (id) => points > IGN_INDEX[id];
 
   let kindlingPower = 1;
   if (passed('paper')) kindlingPower *= 2;
-  if (A.dry) kindlingPower *= 2;
+  if (A.dry) kindlingPower *= trial ? lock.dryStore : 2;
   if (passed('red')) kindlingPower *= 1 + 0.1 * c.feeds.bellows;
   if (A.clinker) kindlingPower *= 1 + 0.25 * c.feeds.flue;
+  kindlingPower *= stars.kindling || 1;
   const base = 1 + c.feeds.kindling * kindlingPower;
 
   const bellowsBase = BAL.bellowsBase + (A.double ? BAL.doubleBellowsBonus : 0);
-  let flueStrength = BAL.flueStrength;
+  let flueStrength = BAL.flueStrength + (stars.flue || 0);
   if (passed('yellow')) flueStrength += BAL.flueStrengthStep;
   if (G.anneal) flueStrength += BAL.flueStrengthStep;
   const bellowsBoost = 1 + flueStrength * c.feeds.flue;
@@ -256,13 +274,13 @@ export function calc(state) {
   const ignitionBase = passed('plasma') ? 3 : G.prism ? BAL.ignitionMultPrism : BAL.ignitionMult;
   const ignitionMult = passed('coal') ? Decimal.pow(ignitionBase, points) : D(1);
 
-  const ashBedPower = (A.deep ? BAL.ashBedPowerDeep : BAL.ashBedPower) + (state.eclipse.up.c_bed ? 0.15 : 0);
+  const ashBedPower = (A.deep ? BAL.ashBedPowerDeep : BAL.ashBedPower) + (up.c_bed ? 0.15 : 0) + (stars.bed || 0);
   const ashBed = c.totalAsh.add(1).pow(ashBedPower);
 
   // Embers only hold once there is ash to bed them in.
-  let emberPower = A.clamp ? BAL.emberPowerCharcoal : BAL.emberPower;
+  let emberPower = A.clamp ? (trial ? lock.emberPower : BAL.emberPowerCharcoal) : BAL.emberPower;
   if (passed('tungsten')) emberPower += BAL.emberPowerTungsten;
-  const emberSeconds = BAL.emberSeconds / (G.mirror ? 3 : 1);
+  const emberSeconds = BAL.emberSeconds / (G.mirror ? 3 : 1) / (stars.embers || 1);
   const embers = c.seen.embers ? Math.pow(1 + c.burnTime / emberSeconds, emberPower) : 1;
 
   const glassHeat = c.totalGlass.add(1).pow(BAL.glassHeatPower);
@@ -278,7 +296,7 @@ export function calc(state) {
     if (N.r_timber) rate = rate.mul(nodeWorth(state, 'r_timber'));
     if (N.r_works) rate = rate.mul(nodeWorth(state, 'r_works'));
     if (N.r_crystal) rate = rate.mul(nodeWorth(state, 'r_crystal'));
-    rate = rate.mul(outsideMult(state, 'cinder'));
+    if (!trial) rate = rate.mul(outsideMult(state, 'cinder'));
     if (passed('logs')) rate = rate.mul(2);
     if (G.lens) rate = rate.mul(BAL.lensMult);
   }
@@ -286,9 +304,9 @@ export function calc(state) {
   const temp = BAL.tempBase + BAL.tempPerDecade * rate.add(1).log10().toNumber();
 
   // Ash
-  let ashMult = c.totalGlass.add(1).pow(BAL.glassAshPower);
+  let ashMult = c.totalGlass.add(1).pow(BAL.glassAshPower).mul(stars.ash || 1);
   if (passed('copper')) ashMult = ashMult.mul(2);
-  if (A.hot) ashMult = ashMult.mul(Math.pow(BAL.hotAshesPerPoint, points));
+  if (A.hot) ashMult = ashMult.mul(Math.pow(trial ? lock.hotAshes : BAL.hotAshesPerPoint, points));
   if (passed('iron')) ashMult = ashMult.mul(Math.pow(c.peakTemp / 1000, 2));
   if (G.blown) ashMult = ashMult.mul(10);
   if (c.damper) ashMult = ashMult.mul(Math.pow(BAL.damperAsh, -c.damper * (passed('carbon') ? 2 : 1)));
@@ -297,12 +315,12 @@ export function calc(state) {
   const ashGain = canBurn ? c.burnHeat.div(BAL.ashNeedsHeat).pow(BAL.ashRoot).mul(ashMult).floor() : D(0);
 
   // Glass
-  let glassMult = D(1);
+  let glassMult = D(stars.glass || 1);
   if (passed('brick')) glassMult = glassMult.mul(2);
-  const canSmelt = passed('sand') && c.totalAsh.gte(BAL.glassNeedsAsh);
+  const canSmelt = !trial && passed('sand') && c.totalAsh.gte(BAL.glassNeedsAsh);
   // Glass that has had time to clear is worth more, which makes one long
   // smelt better than several hurried ones.
-  const settle = 1 + c.smeltTime / (BAL.settleSeconds / (G.cullet ? 2 : 1) / (state.eclipse.up.c_clear ? 5 : 1));
+  const settle = 1 + c.smeltTime / (BAL.settleSeconds / (G.cullet ? 2 : 1) / (up.c_clear ? 5 : 1));
   const glassGain = canSmelt ? c.totalAsh.div(BAL.glassNeedsAsh).pow(BAL.glassRoot).mul(glassMult).mul(settle).floor() : D(0);
 
   // Starlight
@@ -370,6 +388,8 @@ export function feedAll(state) {
   return bought;
 }
 
+const keepsEmbers = (state) => !!state.eclipse.up.c_embers && !onTrial(state, 'cinder');
+
 function resetBurn(c, keepEmbers = false, halveEmbers = false) {
   c.heat = D(BAL.startHeat);
   c.burnHeat = D(0);
@@ -389,18 +409,55 @@ export function burnDown(state) {
   c.burns += 1;
   c.seen.embers = true;
   emit('burn', { gain: d.ashGain, time: c.burnTime });
-  resetBurn(c, !!state.eclipse.up.c_embers, !!(state.nova && state.nova.flags.bankedFire));
+  if (onTrial(state, 'cinder')) turnOn(c, c.picks);
+  resetBurn(c, keepsEmbers(state), !!(state.nova && state.nova.flags.bankedFire));
   return true;
+}
+
+export function ownsAsh(state, id) {
+  return !!(state.cinder.ashUp[id] || state.cinder.shelf[id]);
 }
 
 export function buyAshUpgrade(state, id) {
   const c = state.cinder;
   const up = ASH_BY_ID[id];
-  if (!up || c.ashUp[id] || c.ash.lt(up.cost)) return false;
+  if (!up || ownsAsh(state, id) || c.ash.lt(up.cost)) return false;
   c.ash = c.ash.sub(up.cost);
-  c.ashUp[id] = true;
+  if (onTrial(state, 'cinder')) {
+    // Something bought goes straight into an empty place.
+    c.shelf[id] = true;
+    if (c.picks.length < BAL.lock.slots) pickAsh(state, id);
+  } else c.ashUp[id] = true;
   if (id === 'banked') c.lit = true;
   emit('ashUpgrade', { id });
+  return true;
+}
+
+// Cinder's lock: only what is in `ids` works, and what needs no picking.
+function turnOn(c, ids) {
+  c.ashUp = Object.fromEntries([...LOCK_FREE, ...ids].map((id) => [id, true]));
+}
+
+/** The Ash upgrades working now that count as picks. */
+export function picksOn(c) {
+  return Object.keys(c.ashUp).filter((id) => !LOCK_FREE.includes(id));
+}
+
+/**
+ * Cinder's lock: pick an owned Ash upgrade, or take it back out. It works at
+ * once if there is an empty place for it, and otherwise from the next burn
+ * down, which is also when one taken out stops.
+ */
+export function pickAsh(state, id) {
+  const c = state.cinder;
+  if (!onTrial(state, 'cinder') || !c.shelf[id]) return false;
+  if (c.picks.includes(id)) {
+    c.picks = c.picks.filter((x) => x !== id);
+    return true;
+  }
+  if (c.picks.length >= BAL.lock.slots) return false;
+  c.picks = [...c.picks, id];
+  if (picksOn(c).length < BAL.lock.slots) c.ashUp[id] = true;
   return true;
 }
 
@@ -422,7 +479,7 @@ export function smelt(state) {
     }
     c.ashUp = kept;
   }
-  resetBurn(c, !!state.eclipse.up.c_embers);
+  resetBurn(c, keepsEmbers(state));
   return true;
 }
 
@@ -442,23 +499,55 @@ export function fold(state) {
   if (c.pending.lt(1)) return false;
   const gained = gather(state, c.pending);
   emit('fold', { world: 'cinder', gain: gained, time: c.foldTime });
+  startOver(state);
+  state.cinder.folds = c.folds + 1;
+  state.cinder.given = c.given.add(gained);
+  return true;
+}
+
+/** Cinder from nothing, keeping what you have found out about it. Its lock begins and ends with this. */
+export function startOver(state) {
+  const c = state.cinder;
   const fresh = defaults();
   fresh.seen = c.seen;
   fresh.damper = c.damper;
   fresh.bestTemp = c.bestTemp;
   fresh.bestPoints = c.bestPoints;
   fresh.done = c.done;
-  fresh.folds = c.folds + 1;
-  fresh.given = c.given.add(gained);
+  fresh.folds = c.folds;
+  fresh.given = c.given;
   fresh.burns = c.burns;
   fresh.smelts = c.smelts;
-  if (state.atlas.nodes.c_hands) {
+  if (state.atlas.nodes.c_hands || onTrial(state, 'cinder')) {
     for (const id of KEPT_BY_GLASS) fresh.ashUp[id] = true;
     fresh.lit = true;
     fresh.heat = D(BAL.startHeat);
   }
   state.cinder = fresh;
-  return true;
+}
+
+/**
+ * Cinder playing itself, once its lock is beaten: burn down or smelt when the
+ * gain is `at` times what has been made so far. It leaves off once ash or
+ * glass comes in on its own, as a reset would then cost more than it gives.
+ */
+function playItself(state, d, at) {
+  const c = state.cinder;
+  // The damper: wide open to burn hot, and shut for the moment of burning
+  // down. Left half open once ash falls by itself.
+  if (c.seen.ash && !sheds(state)) {
+    c.worked = true;
+    if (c.burnTime >= BAL.autoBurnSeconds) {
+      c.damper = -1;
+      d = calc(state);
+    }
+  } else if (c.worked) {
+    c.worked = false;
+    c.damper = 0;
+  }
+  if (!state.atlas.nodes.c_glass && c.smeltTime >= BAL.autoSmeltSeconds && d.glassGain.gte(1) && d.glassGain.gte(c.totalGlass.mul(at))) smelt(state);
+  else if (!sheds(state) && c.burnTime >= BAL.autoBurnSeconds && d.ashGain.gte(1) && d.ashGain.gte(c.totalAsh.mul(at))) burnDown(state);
+  if (state.cinder.worked) state.cinder.damper = 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -486,7 +575,7 @@ export function tick(state, dt) {
   if (d.temp > c.peakTemp) c.peakTemp = d.temp;
   if (d.temp > c.bestTemp) c.bestTemp = d.temp;
 
-  const points = Math.max(pointsFromTemp(c.peakTemp, pointCap(state)), c.ashUp.memory ? MEMORY_POINTS : 0, state.eclipse.up.c_hot ? HOT_START_POINTS : 0);
+  const points = Math.max(pointsFromTemp(c.peakTemp, pointCap(state)), c.ashUp.memory ? MEMORY_POINTS : 0, state.eclipse.up.c_hot && !onTrial(state, 'cinder') ? HOT_START_POINTS : 0);
   while (c.bestPoints < points) {
     const p = IGNITIONS[c.bestPoints];
     c.bestPoints += 1;
@@ -513,7 +602,7 @@ export function tick(state, dt) {
   }
 
   if (sheds(state) && d.ashGain.gt(0)) {
-    const shed = d.ashGain.mul(BAL.passiveAshPerSecond * passiveBoost(state) * dt);
+    const shed = d.ashGain.mul(BAL.passiveAshPerSecond * (onTrial(state, 'cinder') ? 1 : passiveBoost(state)) * dt);
     c.ash = c.ash.add(shed);
     c.totalAsh = c.totalAsh.add(shed);
   }
@@ -522,4 +611,7 @@ export function tick(state, dt) {
     c.done = true;
     emit('end', {});
   }
+
+  const self = selfPlay(state, 'cinder');
+  if (self) playItself(state, d, self.at);
 }

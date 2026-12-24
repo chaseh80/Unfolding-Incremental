@@ -189,9 +189,10 @@ export function buildAtlas(game) {
       const d = c.world.mod.calc(s);
       const shining = d.shine > 0;
       lit[i] = shining;
-      const now = atlas.shineRate(d.shine, w.pending, paceMult(s, c.world.id));
+      const now = atlas.shineRate(d.shine, w.pending, paceMult(s, c.world.id), atlas.softHours(s));
       setText(c.rate, shining ? `${format(now.rate, 2)} a minute` : 'Not shining');
       setShown(c.soft, now.soft);
+      c.soft.hours(atlas.softHours(s));
       setText(c.got, `${formatDown(w.pending)} gathered`);
       const ready = w.pending.gte(1);
       setText(c.btn, ready ? `Fold for ${whole(w.pending)}` : 'Fold');

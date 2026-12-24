@@ -10,6 +10,9 @@ import { attr, mainBar } from './scene.js';
 import { novaStar } from './art/layers.js';
 import * as nova from '../nova.js';
 import * as obs from '../observatory.js';
+import { LOCKS } from '../sky.js';
+import { tryLock, WORLD_NAME } from './lock.js';
+import { WORLD_COLOUR } from './scene.js';
 
 const whole = (x) => formatInt(x);
 export function buildNova(game) {
@@ -54,8 +57,36 @@ export function buildNova(game) {
   });
   const upGroup = h('div', { class: 'group' }, h('h3', {}, 'Stardust upgrades'), h('div', { class: 'grid' }, ups.map((k) => k.el)));
 
+  // Worlds that play themselves: a tile for each lock on the tree, so they are
+  // easy to find from here.
+  const AUTO = {
+    cinder: 'Feeds the fire, works the damper, burns down, smelts and buys upgrades.',
+    tidewater: 'Sets the tides, buys everything and lets storms in.',
+    grove: 'Splits the sap, lets seed and fire fall, and buys upgrades.',
+    clockwork: 'Arranges the train, levels gears, rewinds and buys upgrades.',
+    hollow: 'Carves the lattice, collapses and buys upgrades.',
+    stormfront: 'Strikes the mast, lets the front pass and buys upgrades. Strikes you aim are let go for you.',
+  };
+  const autos = LOCKS.map((lock) => {
+    const name = WORLD_NAME[lock.world];
+    const what = AUTO[lock.world];
+    const state = h('span', { class: 'need' });
+    const begin = h('button', { class: 'act small primary', onclick: () => tryLock(game, lock.world) }, 'Begin');
+    const on = h('input', { type: 'checkbox', onchange: () => nova.setAuto(S(), lock.world, 'on', on.checked) });
+    const at = h('select', { onchange: () => nova.setAuto(S(), lock.world, 'at', Number(at.value)) },
+      nova.BAL.autoChoices.map((n) => h('option', { value: String(n) }, `${n}×`)));
+    const hold = 'hold' in N().auto[lock.world] ? h('select', { onchange: () => nova.setAuto(S(), lock.world, 'hold', Number(hold.value)) },
+      nova.BAL.holdChoices.map((n) => h('option', { value: String(n) }, `${n}× breaking point`))) : null;
+    const dials = h('div', { class: 'nv-auto' }, h('label', { class: 'check' }, on, 'On'), h('label', { class: 'check' }, 'Resets at a gain of ', at),
+      hold ? h('label', { class: 'check' }, 'Holds yours for ', hold) : null);
+    const el = h('div', { class: 'upgrade nv-lock', style: `--accent: ${WORLD_COLOUR[lock.world]}; --deep: color-mix(in srgb, ${WORLD_COLOUR[lock.world]} 40%, #000)` },
+      glyph('nova', 'lock'), h('span', { class: 'name' }, name), h('span', { class: 'text' }, what), state, begin, dials);
+    return { lock, el, state, begin, on, at, hold, dials };
+  });
+  const autoGroup = h('div', { class: 'group' }, h('h3', {}, 'Worlds that play themselves'), h('div', { class: 'grid' }, autos.map((k) => k.el)));
+
   const el = h('section', { class: 'nv', 'data-world': 'nova' }, strip,
-    h('div', { class: 'panel' }, sc.el, box, upGroup));
+    h('div', { class: 'panel' }, sc.el, box, autoGroup, upGroup));
 
   function update() {
     const s = S();
@@ -85,7 +116,25 @@ export function buildNova(game) {
     setText(timeText, times);
 
     setShown(upGroup, n.count > 0);
+    setShown(autoGroup, n.count > 0);
     if (n.count < 1) return;
+    for (const k of autos) {
+      const w = k.lock.world;
+      const beaten = !!n.beaten[w];
+      const has = !!n.nodes[k.lock.id];
+      setClass(k.el, 'owned', beaten);
+      setClass(k.el, 'can', !beaten && has);
+      setClass(k.el, 'cant', !beaten && !has);
+      setShown(k.state, !beaten);
+      setText(k.state, n.trial === w ? 'Lock in progress.' : !has ? 'Take its lock on the tree, in the Observatory.' : nova.worldOpen(s, w) ? 'Beat its lock to earn this.' : `Unlock ${WORLD_NAME[w]} first.`);
+      setShown(k.begin, nova.canTry(s, w));
+      setShown(k.dials, beaten);
+      if (!beaten) continue;
+      const a = n.auto[w];
+      if (k.on.checked !== a.on) k.on.checked = a.on;
+      if (document.activeElement !== k.at && Number(k.at.value) !== a.at) k.at.value = String(a.at);
+      if (k.hold && document.activeElement !== k.hold && Number(k.hold.value) !== a.hold) k.hold.value = String(a.hold);
+    }
     for (const k of ups) {
       const lv = n.up[k.u.id] || 0;
       const owned = !k.u.grow && lv > 0;

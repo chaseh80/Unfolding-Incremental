@@ -8,6 +8,7 @@ import { dec, mainBar } from './scene.js';
 import { cave } from './art/hollow.js';
 import * as hollow from '../worlds/hollow.js';
 import { paceMult } from '../worlds/links.js';
+import { lockTab } from './lock-boards.js';
 
 const amount = (x) => format(x, 1);
 const whole = (x) => formatInt(x);
@@ -255,10 +256,12 @@ export function buildHollow(game) {
 
   // --- Sub-tabs ----------------------------------------------------------
 
+  const lock = lockTab(game, 'hollow');
   const tabs = subTabs([
     { id: 'cave', label: 'Cave', panel: cavePanel, update: updateCave, open: () => true },
     { id: 'chambers', label: 'Chambers', panel: chambersPanel, update: (c, d) => { way.set(d.chambers); chambers.update(c.bestChambers, d.chambers, hollow.chamberCap(S())); }, open: (c) => c.bestChambers >= 1 },
     { id: 'geodes', label: 'Geodes', panel: geodePanel, update: updateGeodes, open: (c) => !!c.seen.collapse },
+    lock,
   ], {
     current: () => S().ui.hollowTab,
     choose: (id) => { S().ui.hollowTab = id; },

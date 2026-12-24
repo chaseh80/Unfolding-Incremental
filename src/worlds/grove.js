@@ -10,7 +10,7 @@ import { Decimal, D } from '../core/num.js';
 import { costAt, affordableLevel, LIMITS } from '../core/scaling.js';
 import { emit } from '../core/events.js';
 import { gather, shineOn, worth as nodeWorth } from '../atlas.js';
-import { outsideMult, lightMult, passiveBoost } from './links.js';
+import { outsideMult, lightMult, passiveBoost, starsFor } from './links.js';
 
 // ---------------------------------------------------------------------------
 // Balance
@@ -250,6 +250,12 @@ export function decades(state) {
   return state.grove.foldBestTrees.add(1).log10().toNumber();
 }
 
+/** How full the forest has to be to age. */
+export function ageAt(state) {
+  if (state.eclipse.up.g_full) return 0.5;
+  return state.nova && state.nova.flags.openWood ? 0.7 : BAL.fullAt;
+}
+
 export function calc(state) {
   const g = state.grove;
   const U = g.seedUp;
@@ -257,6 +263,7 @@ export function calc(state) {
   const N = state.atlas.nodes;
 
   const E = state.eclipse.up;
+  const stars = starsFor(state, 'grove');
   let stands = standsFrom(g.bestTrees, standCap(state));
   if (U.memory) stands = Math.max(stands, MEMORY_STANDS);
   if (E.g_stands) stands = Math.max(stands, standsFrom(g.foldBestTrees, standCap(state)));
@@ -269,7 +276,7 @@ export function calc(state) {
   const nextRoot = costAt(rCurve, rootLevel);
   const nextCanopy = costAt(cCurve, canopyLevel);
 
-  const roomStep = U.crown ? BAL.roomPerRootCrown : BAL.roomPerRoot;
+  const roomStep = (U.crown ? BAL.roomPerRootCrown : BAL.roomPerRoot) + (stars.room || 0);
   const room = D(BAL.baseRoom).mul(Decimal.pow(roomStep, rootLevel));
   const canopyStep = U.broadleaf ? BAL.ratePerCanopyBroad : BAL.ratePerCanopy;
   const slowStep = passed('giant') ? BAL.slowPerRootGiants : BAL.slowPerRoot;
@@ -285,7 +292,7 @@ export function calc(state) {
   let canopyReach = 1;
   if (passed('deer')) canopyReach *= 3;
   if (L.charcoal) canopyReach *= 5;
-  let seedReach = D(1);
+  let seedReach = D(stars.seed || 1);
   if (passed('owl')) seedReach = seedReach.mul(2);
   if (passed('mother')) seedReach = seedReach.mul(3);
   if (U.mast) seedReach = seedReach.mul(3);
@@ -305,7 +312,7 @@ export function calc(state) {
   const standStep = L.sun ? BAL.standMultSun : BAL.standMult;
   const standMult = passed('under') ? Math.pow(standStep, stands) : 1;
   const humus = U.humus ? Math.pow(BAL.humusPerCanopy, canopyLevel) : 1;
-  let richness = D(old).mul(seedBed).mul(loamBed).mul(standMult).mul(humus).mul(heartMult);
+  let richness = D(old).mul(seedBed).mul(loamBed).mul(standMult).mul(humus).mul(heartMult).mul(stars.sap || 1);
   if (U.nursery) richness = richness.mul(3);
   if (L.ashbed) richness = richness.mul(10);
   if (N.g_star) richness = richness.mul(nodeWorth(state, 'g_star'));
@@ -329,7 +336,7 @@ export function calc(state) {
 
   const settle = 1 + g.fireTime / (BAL.settleSeconds / (L.clearing ? 2 : 1));
   const canFire = passed('dead') && g.totalSeeds.gte(BAL.loamNeedsSeeds);
-  const loamGain = canFire ? g.totalSeeds.div(BAL.loamNeedsSeeds).pow(BAL.loamRoot).mul(settle).floor() : D(0);
+  const loamGain = canFire ? g.totalSeeds.div(BAL.loamNeedsSeeds).pow(BAL.loamRoot).mul(settle).mul(stars.loam || 1).floor() : D(0);
 
   const far = STANDS[STAND_INDEX.far].trees;
   let shine = 0;
@@ -508,8 +515,8 @@ export function tick(state, dt) {
       state.atlas.seen = true;
     }
 
-    if (g.seen.age && g.trees.div(d.room).toNumber() >= (state.eclipse.up.g_full ? 0.5 : BAL.fullAt)) {
-      let speed = 1;
+    if (g.seen.age && g.trees.div(d.room).toNumber() >= ageAt(state)) {
+      let speed = starsFor(state, 'grove').age || 1;
       if (d.stands > STAND_INDEX.lichen) speed *= 2;
       if (g.loamUp.serotiny) speed *= 3;
       g.age += step * speed;

@@ -150,12 +150,15 @@ export function buy(state, id, free = false) {
 // How much a world holds before the soft cap. It follows the rate, so going
 // deeper lifts it at once. Real time, not the world's own: measured in the
 // world's time, every speed boost would bring the cap closer.
-const softCap = (shine, pace) => D(shine).mul(60 * BAL.softHours * pace);
+const softCap = (shine, pace, hours) => D(shine).mul(60 * hours * pace);
+
+/** Hours of starlight a world holds before the soft cap. Nova's Long day makes it longer. */
+export const softHours = (state) => BAL.softHours * (state.nova && state.nova.flags.longDay ? 4 : 1);
 
 /** Starlight a shining world gives off in dt seconds of its own time. */
 export function shineOn(state, world, shine, dt) {
   const w = state[world];
-  const cap = softCap(shine, paceMult(state, world));
+  const cap = softCap(shine, paceMult(state, world), softHours(state));
   const all = w.pending.add(shine * dt / 60);
   if (all.lte(cap)) { w.pending = all; return; }
   // Counted in caps. Below 1 it adds up as it comes; above, x is the root of
@@ -169,8 +172,8 @@ export function shineOn(state, world, shine, dt) {
 }
 
 /** What the page shows: starlight per real minute after the soft cap, and whether it is capped. */
-export function shineRate(shine, pending, pace) {
-  const x = shine > 0 ? D(pending).div(softCap(shine, pace)).toNumber() : 0;
+export function shineRate(shine, pending, pace, hours = BAL.softHours) {
+  const x = shine > 0 ? D(pending).div(softCap(shine, pace, hours)).toNumber() : 0;
   const soft = x >= 1;
   return { soft, rate: D(shine).mul(pace).div(soft ? Math.pow(x, BAL.softRoot - 1) : 1) };
 }

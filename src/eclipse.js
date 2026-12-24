@@ -259,7 +259,7 @@ export function refresh(state) {
 
 /** How many charges the Observatory has given. */
 export function charges(state) {
-  return observatory.reached(state, 'charge') + (state.nova && state.nova.up.charge ? 1 : 0);
+  return observatory.reached(state, 'charge') + (state.nova && state.nova.up.charge ? 1 : 0) + (state.nova && state.nova.flags.secondLight ? 1 : 0);
 }
 
 export function planned(e) {

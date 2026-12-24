@@ -6,7 +6,7 @@ Read `README.md` first. It describes every world and layer as built, the simulat
 
 ## What comes next, in order
 
-1. More of Nova: the sky tree and the first new world (`NOVA-PLAN.md`, "Next"). The reset itself is built and measured.
+1. Go through the six locks with Chase, one world at a time (`LOCKS.md`: how to open each, what to decide, the answers), and change what he wants changed. He asked for all of them to be built in one go on 2026-12-22 so he could react to them. The tree now has every world's wheel (`NOVA-PLAN.md`, "The big tree"); after the walkthrough, new worlds go at its top. **Talk every new part through and wait for his yes before building.**
 2. Chase plays through when he has time and gives feedback (his splits and notes). He was busy for the month before 2026-12-21 and asked for development and balancing to go on without him.
 3. Open balance items under "Where things stand".
 
@@ -14,25 +14,25 @@ The look and the words are done (`UI-PLAN.md`); keep to its rules for anything n
 
 ## What the game is
 
-- Six worlds (Cinder, Tidewater, Grove, Clockwork, Hollow, Stormfront), each with its own mechanic that is not "buy the thing that makes the thing", its own resets, and one control no upgrade ever automates.
+- Six worlds (Cinder, Tidewater, Grove, Clockwork, Hollow, Stormfront), each with its own mechanic that is not "buy the thing that makes the thing", its own resets, and one control that stays manual until Nova automates that world.
 - **Atlas**: a world that shines gathers starlight; folding it banks the starlight and resets that world only. Gathered starlight is soft capped past one real hour of production (`shineOn` in `src/atlas.js`). Starlight buys worlds, automation and routes between worlds.
 - **Eclipse**: resets everything below for corona. Corona = floor((1 + P/8)^3), P = powers of ten of that run's starlight past 3e18. Buys general upgrades (1, 2, 5, 12 corona), five upgrades per world, six expansions (new content per world), and Aperture (repeatable).
 - **Observatory**: opens with the first expansion, runs in real time, never resets. Telescopes pointed by hand gather sightings; sightings plus a record in the world chart stars (six constellations of eight). Star milestones give charges, which make corona upgrades stronger from the next Eclipse.
-- **Nova** (first version, measured): opens at 30 stars, wipes everything below, pays stardust for the tree in the sky (`src/sky.js`, drawn above the Observatory's constellations) and for stardust upgrades. See `NOVA-PLAN.md`. Not built yet: more of the tree, new worlds.
+- **Nova** (first version, measured): opens at 30 stars, wipes everything below, pays stardust for the tree in the sky (`src/sky.js`, drawn above the Observatory's constellations) and for stardust upgrades. See `NOVA-PLAN.md`. Not built yet: new worlds.
 
 ## Chase's rules (a design must pass all of these)
 
 1. World-based, one meta currency tying worlds together, lots of tabs by the end, a month or more to finish.
 2. Not combat. Not generator chains (no Antimatter Dimensions style dimensions). No Cookie Clicker buildings.
 3. No meaningless clicking (pressing one button a hundred times). Thoughtful clicking across menus and systems is fine, including rebuilding after a reset.
-4. Never fully automated: current content always keeps some manual input that is a decision.
+4. Current content is never fully automated: the world or layer the player is working on always keeps some manual input that is a decision. Past content can be, even completely, and much later on it should be: each big layer automates what came before it (Nova automates the worlds). Reworded by Chase on 2026-12-22; it used to read as "never, for good".
 5. Newer content should give reasons to go back to older worlds.
 6. Length comes from big reset layers in the FE000000 manner (first pass slow, repeats faster but not 100× faster), not from piling on worlds.
 7. A big reset replays the game in the same world order with meta boosts. Changing the order belongs to a higher layer, if anywhere.
 8. Nothing multiplies a reset currency directly. It depends only on how far the run got; upgrades raise it by letting the game go further.
 9. Do not remove a way of playing to fix balance. Fix the numbers.
 10. Per world: at most one plain speed upgrade; the rest must use that world's mechanics.
-11. No challenge runs (old content replayed under odd rules). Chase finds them derivative.
+11. No challenge runs (old content replayed under odd rules). Chase finds them derivative. His own exception (2026-12-21): locks on the Nova tree (`LOCKS.md`). A lock has to be "a different way to play and think about that world": take a habit the player has there and make it wrong, with that world's own parts. It is a puzzle, not a constraint: limited places or moves, a trick to find, the answer always inside it, and waiting never beats it.
 12. No layer may die: every reset currency keeps a sink that never runs out, and no layer may end on a pure wait.
 13. Charged or "super" versions of upgrades are direct power creep of that upgrade, not automation. Unequal choices are fine.
 14. Themes should be physical and striking (Observatory, not a writing desk).
@@ -71,13 +71,14 @@ Short, plain, effect first. Names may carry flavour; descriptions never do. No c
 - All game logic is free of the DOM: `src/game.js`, `src/atlas.js`, `src/eclipse.js`, `src/observatory.js`, `src/nova.js`, `src/sky.js`, `src/worlds/*.js`. The simulator runs the same code.
 - A world module exports `BAL` (every tunable number), `defaults()`, `calc(state)`, its actions, `fold(state)` and `tick(state, dt)`. Worlds are ticked with `dt × paceMult`; the Observatory with real `dt`.
 - Every world adds its starlight with `shineOn(state, world, shine, dt)`; never add to `pending` directly.
-- Things one layer does to another go through `src/worlds/links.js` as numbers stored on state (`eclipse.pace`, `light`, `discount`, `boost`, `passive`, `struck`, `gather`; `nova.pace`, `cheap`, `scope`, `flags`; `grove.ringLight` and the like). Worlds never import each other, Eclipse or Nova; a tree notable is a named flag in `state.nova.flags` that the world checks.
+- Things one layer does to another go through `src/worlds/links.js` as numbers stored on state (`eclipse.pace`, `light`, `discount`, `boost`, `passive`, `struck`, `gather`; `nova.pace`, `cheap`, `scope`, `flags`; `grove.ringLight` and the like). Worlds never import each other, Eclipse or Nova; a tree notable is a named flag in `state.nova.flags` that the world checks. A world's own small stars come through `starsFor`, its lock through `onTrial`, and playing itself through `selfPlay`.
 - `nova.refresh(state)` adds the tree and stardust upgrades up into those numbers; call it after anything changes them. A Nova replaces every part of state except `nova`, `options`, `ui` and the clocks with a fresh `newState()` (`goNova` in `game.js`).
+- A lock played on its own board is one file in `src/locks` with `start(help)`, `act(board, move, ...)`, `done(board)` and `lost(board)`, plain data in and out (it is saved in `nova.board`); its page is in `src/ui/lock-boards.js`, its look in `css/locks.css`, and `sim/locks.js` plays it for the stand-ins. `src/autoplay.js` is what beaten worlds do by themselves, once a real second.
 - `eclipse.refresh(state)` recomputes those numbers; call it after anything that changes upgrades or charges.
 - Saves: `mergeSave(defaults, loaded)` walks the defaults, so adding a field to `defaults()` is safe for old saves. An empty object in defaults is an open-ended set. Arrays are copied whole.
 - Pages are built once in `src/ui/*-view.js` with `h()` and updated with `setText`, `setShown`, `setClass`, `setDisabled`. Each view returns `{ el, update, key }` and is listed in `src/ui/app.js`.
 - Events: logic calls `emit(type, data)`; the page and the simulator `drain()` them.
-- Bump the version label in `src/ui/app.js` with each slice (now v0.22).
+- Bump the version label in `src/ui/app.js` with each slice (now v0.24).
 - Splits (`src/splits.js`, shown on the Options page): the time each milestone was first reached, checked once a second from `game.tick`, for the whole game and for each Nova. Chase pastes them with Copy splits, along with notes he writes with N (`state.splits.notes`); they are the real player's pacing to set against the simulator's.
 
 ## Testing in the browser
@@ -114,7 +115,7 @@ Short, plain, effect first. Names may carry flavour; descriptions never do. No c
 - Attentive player: first Eclipse about 35 h, last expansion about 2d 16h, all 48 stars about 3d 9h.
 - AFK player: first Eclipse 3d, last expansion about 9d, 33 of 48 stars a day later. **Not measured to the end.** Its runs (up to 90 minutes) stop short of the sixth to eighth stars' records, which were set from the attentive player. Either record a longer run to see whether an overnight run finishes it, or lower those records.
 - Nova, from `sim/nova.js`: the attentive player's second run is about 3× faster (2d 16h to between 17h and 24h). The AFK player's is only 1.1× to 1.65× (9d 9h to 5d 17h at best), because it waits on hand actions, not speed. The proposed fix is in `NOVA-PLAN.md`, "Next".
-- The AFK player's early Eclipse phase (3d 10h between the first Eclipse and the Star forge) is slow because of hand actions inside worlds. Chase has not decided whether to automate any of them.
+- The AFK player's early Eclipse phase (3d 10h between the first Eclipse and the Star forge) is slow because of hand actions inside worlds. Nova's locks are the answer to this (rule 4): each one automates a world for good.
 - The tail after the last expansion is about 17 h for the attentive player. Chase has not said whether that is the right length.
 - Charge presets were proposed and not built.
 - Total length is far short of a month. The next reset layer is where the length is meant to come from.

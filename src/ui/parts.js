@@ -1,7 +1,7 @@
 // Pieces of the page that more than one world uses.
 import { h, setText, setGlow, setShown, setClass, setDisabled } from './dom.js';
 import { Decimal, format, formatInt } from '../core/num.js';
-import { shineRate } from '../atlas.js';
+import { shineRate, softHours } from '../atlas.js';
 import { glyph } from './art/glyphs.js';
 
 export function setWidth(el, frac) {
@@ -27,13 +27,14 @@ export function startBox(text, label, onClick) {
  * blocked(u): true when the upgrade can't be bought whatever you can afford
  * art: which set of pictures the tiles use (art/glyphs.js)
  */
-export function upgradeGrid(list, { owned, have, buy, unit, seen, shownKey, visible = () => true, ahead = 3, note = null, blocked = () => false, art = '' }) {
+export function upgradeGrid(list, { owned, have, buy, unit, seen, shownKey, visible = () => true, ahead = 3, note = null, blocked = () => false, art = '', mark = null }) {
   const cards = list.map((u) => {
     const cost = h('span', { class: 'cost' });
     const need = h('span', { class: 'need' });
+    const text = h('span', { class: 'text' }, u.text);
     const el = h('button', { class: 'upgrade', onclick: () => buy(u.id) },
-      glyph(art, u.id), h('span', { class: 'name' }, u.name), h('span', { class: 'text' }, u.text), need, cost);
-    return { u, el, cost, need };
+      glyph(art, u.id), h('span', { class: 'name' }, u.name), text, need, cost);
+    return { u, el, cost, need, text };
   });
   return {
     el: h('div', { class: 'grid' }, cards.map((k) => k.el)),
@@ -55,6 +56,7 @@ export function upgradeGrid(list, { owned, have, buy, unit, seen, shownKey, visi
         setText(k.need, extra);
         setClass(k.need, 'unmet', stuck);
         setText(k.cost, has ? 'Bought' : `${formatInt(k.u.cost)} ${unit}`);
+        if (mark) mark(k, has);
       });
     },
   };
@@ -209,8 +211,10 @@ export function breakdown(title, labels, totalLabel) {
 
 /** "(soft capped)", with a box on hover saying what that does. */
 export function softTag() {
-  return h('span', { class: 'soft', tabindex: '0' }, '(soft capped)',
-    h('span', { class: 'tipbox', role: 'tooltip' }, 'Cube rooted after one hour of production'));
+  const box = h('span', { class: 'tipbox', role: 'tooltip' }, 'Cube rooted after one hour of production');
+  const el = h('span', { class: 'soft', tabindex: '0' }, '(soft capped)', box);
+  el.hours = (n) => setText(box, `Cube rooted after ${n === 1 ? 'one hour' : `${n} hours`} of production`);
+  return el;
 }
 
 /**
@@ -231,7 +235,9 @@ export function shineStat(prefix, game) {
     set(shine, pending, pace = 1) {
       setShown(el, shine > 0);
       if (!(shine > 0)) return;
-      const now = shineRate(shine, pending, pace);
+      const hours = softHours(game.state);
+      tag.hours(hours);
+      const now = shineRate(shine, pending, pace, hours);
       setText(rate, format(now.rate, 2));
       setShown(tag, now.soft);
     },

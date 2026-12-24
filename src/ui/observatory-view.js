@@ -52,8 +52,11 @@ export function buildObservatory(game) {
   // --- Strip and sky -------------------------------------------------------
 
   const starCount = h('b');
+  const dust = h('b');
+  const dustStat = h('div', { class: 'ob-stat ob-dust' }, dust, h('span', {}, 'stardust'));
   const strip = h('header', { class: 'ob-strip' },
-    h('div', { class: 'ob-stat' }, starCount, h('span', {}, `of ${obs.MOST_STARS} stars charted`)));
+    h('div', { class: 'ob-stat' }, starCount, h('span', {}, `of ${obs.MOST_STARS} stars charted`)),
+    dustStat);
   // Nova's tree, above the constellations. It shows from thirty stars on.
   const tree = buildSky(game);
 
@@ -130,6 +133,8 @@ export function buildObservatory(game) {
     const o = O();
     const total = obs.totalStars(s);
     setText(starCount, whole(total));
+    setShown(dustStat, s.nova.count > 0);
+    setText(dust, whole(s.nova.dust));
     tree.update();
     // After a Nova the constellations stay, dark, under the sky.
     const open = obs.unlocked(s);

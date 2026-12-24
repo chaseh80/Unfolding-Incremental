@@ -180,9 +180,9 @@ html:has(section.ob:not([hidden])) { background: #060813; }
    bright. After it, nodes in reach brighten, ones you can afford glow, and
    taken ones burn pale gold with their links lit. */
 .ob-sky { margin: 0; }
-.ob-tree { position: relative; width: min(100vw, 1600px); margin: 6px 0 -6px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 700; }
+.ob-tree { position: relative; width: min(100vw, 1600px); margin: 6px 0 -6px 50%; transform: translateX(-50%); aspect-ratio: 1600 / 1010; }
 .ob-tree > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; clip-path: inset(0 -480px); }
-.ob-tree .thread { stroke: #1c2240; stroke-width: 1; stroke-dasharray: 2 6; }
+.ob-tree .start { fill: #a8a6c4; }
 .ob-tree .top-halo { fill: #fff6c8; opacity: 0.12; }
 .ob-tree .top-spike { fill: #fff6c8; opacity: 0.85; }
 .ob-tree .top-dot { fill: #ffffff; }
@@ -191,7 +191,6 @@ html:has(section.ob:not([hidden])) { background: #060813; }
 .ob-tree .node .dot { fill: #2c3250; }
 .ob-tree .node .spike { fill: #2c3250; opacity: 0.7; }
 .ob-tree .node .ring { fill: none; stroke: #2c3250; stroke-width: 1.2; }
-.ob-tree .node .ring.edge { stroke-dasharray: 3 3; }
 .ob-tree .node .halo { fill: #fff6c8; opacity: 0; }
 
 .ob-tree.live .link { stroke: #2c3458; }
@@ -207,6 +206,35 @@ html:has(section.ob:not([hidden])) { background: #060813; }
 .ob-tree.live .node.owned .halo { opacity: 0.22; }
 .ob-tree.live .link.lit { stroke: #f2e3a0; stroke-dasharray: none; stroke-width: 2; opacity: 0.8; }
 .ob-tree.live .node:hover .dot { fill: #ffffff; }
+/* The way to the star being pointed at: white, or red when it costs too much. */
+.ob-tree .world { font: 400 15px 'Josefin', sans-serif; letter-spacing: 0.14em; text-transform: uppercase; text-anchor: middle; fill: var(--c); opacity: 0.45; }
+.ob-tree.live .world { opacity: 0.8; }
+.ob-tree.live .node.of:not(.lock) .dot, .ob-tree.live .node.of:not(.lock) .spike { fill: color-mix(in srgb, var(--c) 34%, #2c3250); }
+.ob-tree.live .node.of:not(.lock) .ring { stroke: color-mix(in srgb, var(--c) 50%, #2c3250); }
+.ob-tree.live .node.of.open:not(.lock) .dot, .ob-tree.live .node.of.open:not(.lock) .spike { fill: color-mix(in srgb, var(--c) 60%, #a8a6c4); }
+.ob-tree.live .node.of.owned:not(.lock) .dot, .ob-tree.live .node.of.owned:not(.lock) .spike { fill: color-mix(in srgb, var(--c) 70%, #fff); }
+.ob-tree.live .node.of.owned:not(.lock) .ring { stroke: var(--c); }
+
+.ob-tree.live { --way: #ffffff; }
+.ob-tree.live.short { --way: #e0806a; }
+.ob-tree.live .node.way { cursor: pointer; }
+.ob-tree.live .node.node.way .dot, .ob-tree.live .node.node.way .spike, .ob-tree.live .node.way .body { fill: var(--way); }
+.ob-tree.live .node.way .ring, .ob-tree.live .node.way .bow { stroke: var(--way); }
+.ob-tree.live .node.way .halo { fill: var(--way); opacity: 0.22; }
+.ob-tree.live .link.way { stroke: var(--way); stroke-dasharray: none; stroke-width: 2; opacity: 0.9; }
+/* A lock: a padlock that opens up in its world's colour once beaten. */
+.ob-tree .lock .body { fill: #2c3250; }
+.ob-tree .lock .bow { fill: none; stroke: #2c3250; stroke-width: 3; }
+.ob-tree .lock .hole { fill: #060813; }
+.ob-tree.live .lock .body { fill: #4a5274; }
+.ob-tree.live .lock .bow { stroke: #4a5274; }
+.ob-tree.live .lock.open .body { fill: #a8a6c4; }
+.ob-tree.live .lock.open .bow { stroke: #a8a6c4; }
+.ob-tree.live .lock.owned .body { fill: #f2e3a0; }
+.ob-tree.live .lock.owned .bow { stroke: #f2e3a0; }
+.ob-tree.live .lock.trying .halo { fill: var(--c); opacity: 0.3; }
+.ob-tree.live .lock.beaten .body { fill: var(--c); }
+.ob-tree.live .lock.beaten .bow { stroke: var(--c); transform: translate(0, -5px) rotate(-18deg); }
 
 .ob-treeinfo { display: flex; justify-content: center; align-items: baseline; gap: 14px; min-height: 22px; margin: 4px auto 0; font-size: 13px; color: var(--ink); }
 .ob-treeinfo b { font-weight: 400; color: var(--acc); }
@@ -217,3 +245,4 @@ html:has(section.ob:not([hidden])) { background: #060813; }
 .ob-sky { position: relative; }
 .ob-sky .ob-treeinfo { position: absolute; left: 0; top: 18px; z-index: 1; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 340px; margin: 0; text-align: left; }
 .ob .ob-sky .row { position: absolute; right: 0; top: 18px; z-index: 1; margin: 0; }
+.ob-stat.ob-dust b { color: #ff9ad5; }

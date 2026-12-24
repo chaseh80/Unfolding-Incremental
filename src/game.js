@@ -5,6 +5,7 @@ import * as atlas from './atlas.js';
 import * as eclipse from './eclipse.js';
 import * as observatory from './observatory.js';
 import * as nova from './nova.js';
+import * as autoplay from './autoplay.js';
 import * as splits from './splits.js';
 import * as cinder from './worlds/cinder.js';
 import * as tidewater from './worlds/tidewater.js';
@@ -53,6 +54,7 @@ export function loadState(raw, now = Date.now()) {
   state.version = SAVE_VERSION;
   // Saves from before the Atlas existed may already have finished Cinder.
   if (state.cinder.done) state.atlas.seen = true;
+  nova.upgradeSave(state, raw);
   nova.refresh(state);
   return state;
 }
@@ -71,6 +73,7 @@ export function tick(state, dt) {
   // The Observatory runs in real time whatever speed the worlds run at.
   observatory.tick(state, dt);
   nova.tick(state, dt);
+  if (state.nova.count > 0) autoplay.tick(state, dt);
   splits.tick(state, dt);
   if (state.cinder.done) state.atlas.seen = true;
 }

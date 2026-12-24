@@ -8,6 +8,7 @@ import { shore } from './art/tidewater.js';
 import { kelpBed } from './pictures.js';
 import * as tw from '../worlds/tidewater.js';
 import { paceMult } from '../worlds/links.js';
+import { lockTab } from './lock-boards.js';
 
 const amount = (x) => format(x, 1);
 const whole = (x) => formatInt(x);
@@ -272,10 +273,12 @@ export function buildTidewater(game) {
 
   // --- Sub-tabs ----------------------------------------------------------
 
+  const lock = lockTab(game, 'tidewater');
   const tabs = subTabs([
     { id: 'shore', label: 'Shore', panel: shorePanel, update: updateShore, open: () => true },
     { id: 'lines', label: 'Strandlines', panel: linesPanel, update: (t, d) => { beach.set(d.lines); lines.update(t.bestLines, d.lines, tw.lineCap(S())); }, open: (t) => t.bestLines >= 1 },
     { id: 'drift', label: 'Driftwood', panel: driftPanel, update: updateDrift, open: (t) => !!t.seen.storm },
+    lock,
   ], {
     current: () => S().ui.tidewaterTab,
     choose: (id) => { S().ui.tidewaterTab = id; },

@@ -31,14 +31,24 @@ const FILE = new URL(afk ? './out/checkpoint-nova-afk.json' : './out/checkpoint-
 // Each build is a shopping list. Things are bought in order; when one can't be
 // afforded the rest wait for the next Nova. '+' marks a stardust upgrade.
 // The last entry repeats for as long as there is stardust.
+const run = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1));
+const TRUNK = run('s', 3);
+const FIRST = [...TRUNK, ...run('m', 3), 'first'];
+const LEFT = [...TRUNK, ...run('l', 4)];
+const RIGHT = [...TRUNK, ...run('r', 4)];
 export const BUILDS = {
   none: [], // nothing bought: what the run costs without Nova's help
-  speed: ['s1', 's2', 's3', 's4', 'first', 'further'],
-  scopes: ['s1', 's2', 't1', 't2', 't3', 'wide', 't4', 'memory', 'fixed', '+nebula'],
+  left: [...LEFT, 'dawn', ...run('m', 3), 'first', '+remnant'],
+  right: [...RIGHT, 'dusk', ...run('m', 3), 'first', '+remnant'],
+  atlas: [...FIRST, ...run('a', 5), 'maps', ...run('u', 3), 'second', '+remnant'],
+  scopes: [...FIRST, ...run('t', 5), 'memory', ...run('u', 3), 'second', '+nebula'],
+  // Straight to a world's lock, then the arm's big star and the world's wheel.
+  cinder: [...LEFT, 'cw1', 'lock_cinder', 'dawn', ...run('c', 9), 'banked', '+remnant'],
+  storm: [...RIGHT, 'zw1', 'lock_stormfront', 'dusk', ...run('z', 9), 'rod', '+remnant'],
+  // Every lock, as fast as the stardust allows.
+  locks: [...RIGHT, 'zw1', 'lock_stormfront', 'dusk', ...run('ow', 2), 'lock_hollow', ...run('kw', 2), 'lock_clockwork', ...run('l', 4), 'cw1', 'lock_cinder', ...run('dw', 2), 'lock_tidewater', ...run('gw', 2), 'lock_grove', 'dawn', '+remnant'],
   dust: ['+nebula', '+remnant', '+clear', '+charge', '+nebula', '+remnant'],
   charge: ['+charge', '+remnant', '+nebula', '+remnant'],
-  atlas: ['s1', 's2', 'a1', 'a2', 'maps', 's3', 's4', 'first', 'further'],
-  spread: ['banked', 'rod', 's1', 's2', '+nebula', '+remnant', '+clear', '+nebula'],
 };
 
 function spend(state, build) {
@@ -46,7 +56,7 @@ function spend(state, build) {
   const got = [];
   for (let i = 0; i < 200 && list.length; i++) {
     const want = i < list.length ? list[i] : list[list.length - 1];
-    if (state.nova.nodes[want] && want !== 'further') continue;
+    if (state.nova.nodes[want]) continue;
     if (!(want[0] === '+' ? nova.buyUp(state, want.slice(1)) : nova.take(state, want))) {
       if (i >= list.length - 1) break;
       if (want[0] === '+') continue; // dearer than what is left; a later one may not be

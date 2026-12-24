@@ -19,6 +19,7 @@ import { buildObservatory } from './observatory-view.js';
 import { unlocked as observatoryUnlocked } from '../observatory.js';
 import { buildOptions } from './options-view.js';
 import { buildNova } from './nova-view.js';
+import { WORLD_NAME } from './lock.js';
 import { ready as novaReady } from '../nova.js';
 import { REDUCED } from './scene.js';
 
@@ -78,6 +79,7 @@ function showEvents() {
     if (e.type === 'peal') toast(e.name, e.text);
     if (e.type === 'eclipse') toast('Eclipse', `+${e.gain.toString()} corona.`);
     if (e.type === 'star') toast(e.sky, `Star ${e.n} charted.`);
+    if (e.type === 'lock') toast(`${WORLD_NAME[e.world]}'s lock is beaten`, `${e.world === 'cinder' ? 'Cinder starts over and now' : `${WORLD_NAME[e.world]} now`} plays itself. Set how on the Nova page.`);
     if (e.type === 'nova') whiteOut();
   }
 }
@@ -139,7 +141,7 @@ document.getElementById('app').append(
   h('header', { class: 'top' },
     h('h1', {}, 'Manifold'),
     h('nav', { class: 'tabs' }, views.map((v) => v.btn)),
-    h('span', { class: 'version' }, 'v0.22')),
+    h('span', { class: 'version' }, 'v0.27')),
   ...views.map((v) => v.view.el));
 
 function currentView() {

@@ -11,6 +11,7 @@ import * as sf from '../worlds/stormfront.js';
 import { backdrop } from './art/stormfront.js';
 import { showFirst } from './art/kit.js';
 import { dec } from './scene.js';
+import { lockTab } from './lock-boards.js';
 
 const amount = (x) => format(x, 1);
 const whole = (x) => formatInt(x);
@@ -405,10 +406,12 @@ export function buildStormfront(game) {
     h('div', { class: 'sf-layout' },
       h('div', { class: 'sf-col' }, cloudBox),
       h('div', { class: 'sf-col' }, feedBox, pass.el, sources.el)));
+  const lock = lockTab(game, 'stormfront');
   const tabs = subTabs([
     { id: 'storm', label: 'Storm', panel: stormPanel, open: () => true },
     { id: 'peals', label: 'Peals', panel: pealBox, open: (c) => c.bestPeals >= 1 },
     { id: 'fulgurite', label: 'Fulgurite', panel: fulgBox, open: (c) => !!c.seen.pass },
+    lock,
   ], {
     current: () => S().ui.stormfrontTab,
     choose: (id) => { S().ui.stormfrontTab = id; },
@@ -428,6 +431,7 @@ export function buildStormfront(game) {
     setText(speedText, speedLabel(p));
 
     const active = tabs.update((tab) => tab.open(c));
+    if (active === lock) lock.update();
     // Draw a strike that happened since the last frame, where it landed.
     if (lastStrikes !== null && c.strikes > lastStrikes && active.id === 'storm' && !document.hidden) {
       const aimed = lastAim !== 'ground';
